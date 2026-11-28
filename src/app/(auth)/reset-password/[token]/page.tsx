@@ -13,7 +13,9 @@ export default async function ResetPasswordPage({
   return (
     <div className="space-y-8">
       <div className="space-y-2">
-        <h2 className="text-3xl font-bold">Choose a new password</h2>
+        <h1 className="text-[2rem] leading-tight font-semibold tracking-tight">
+          Choose a new password
+        </h1>
         <p className="text-muted-foreground">
           At least 12 characters, mixing letters, numbers or symbols.
         </p>

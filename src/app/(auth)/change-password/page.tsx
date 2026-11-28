@@ -12,9 +12,9 @@ export default async function ChangePasswordPage() {
   return (
     <div className="space-y-8">
       <div className="space-y-2">
-        <h2 className="text-3xl font-bold">
+        <h1 className="text-[2rem] leading-tight font-semibold tracking-tight">
           {forced ? "Set your own password" : "Change password"}
-        </h2>
+        </h1>
         <p className="text-muted-foreground">
           {forced
             ? `Hi ${session.user.name ?? ""}. Before you continue, replace the temporary password with one only you know.`

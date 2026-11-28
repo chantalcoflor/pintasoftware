@@ -16,6 +16,7 @@ import { ROLES } from "../src/config/roles";
 import { PrismaClient } from "../src/generated/prisma/client";
 
 import { CHART_OF_ACCOUNTS, DEPARTMENTS, HOLIDAYS, LEAVE_TYPES, POSITIONS } from "./seed/reference";
+import { seedDemo } from "./seed/demo";
 import {
   NIGHT_DIFF_BPS,
   PAGIBIG_2026,
@@ -407,6 +408,10 @@ async function main() {
   await seedAccounts();
   await seedSettings();
   await seedUsers(org);
+  if (process.env.SEED_DEMO !== "0" && process.env.NODE_ENV !== "production") {
+    await seedDemo(db, org.scheduleId);
+    console.info("Loaded demo data (fictional employees and leave). Set SEED_DEMO=0 to skip.");
+  }
   console.info("\nDevelopment logins (each must set a new password at first sign-in):");
   console.table(
     SEED_USERS.map((u) => ({

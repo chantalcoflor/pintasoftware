@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="space-y-8">
       <div className="space-y-2">
-        <h2 className="text-3xl font-bold">Forgot password</h2>
+        <h1 className="text-[2rem] leading-tight font-semibold tracking-tight">Forgot password</h1>
         <p className="text-muted-foreground">
           We&apos;ll email you a link to choose a new password.
         </p>

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { expectPath, signIn } from "./helpers";
-import { E2E_ACCOUNTS } from "./accounts";
+import { E2E_ACCOUNTS, LOCKOUT_ACCOUNT } from "./accounts";
 
 test.describe.configure({ mode: "serial" });
 
@@ -34,10 +34,10 @@ test("wrong password shows a generic error", async ({ page }) => {
 
 test("five failed attempts lock the account", async ({ page }) => {
   for (let i = 0; i < 5; i++) {
-    await signIn(page, "itadmin", `wrong-password-${i}`);
+    await signIn(page, LOCKOUT_ACCOUNT.login, `wrong-password-${i}`);
     await expect(page.locator('form [role="alert"]')).toBeVisible();
   }
   await expect(page.locator('form [role="alert"]')).toContainText("locked");
-  await signIn(page, "itadmin", E2E_ACCOUNTS.IT_ADMIN.password);
+  await signIn(page, LOCKOUT_ACCOUNT.login, LOCKOUT_ACCOUNT.password);
   await expect(page.locator('form [role="alert"]')).toContainText("locked");
 });

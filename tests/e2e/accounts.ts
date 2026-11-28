@@ -24,3 +24,10 @@ export const E2E_ACCOUNTS = {
     home: "/me",
   },
 } as const;
+
+/** Throwaway account the lockout test is allowed to lock. */
+export const LOCKOUT_ACCOUNT = {
+  email: "e2e-lockout@pinta.cppmi.local",
+  login: "e2e-lockout",
+  password: "Pinta-Lock-2026!",
+} as const;

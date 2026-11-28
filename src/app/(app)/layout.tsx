@@ -1,47 +1,61 @@
-import { LogOut } from "lucide-react";
-import Link from "next/link";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 
-import { PintaLogo } from "@/components/brand/pinta-logo";
 import { FlashToasts } from "@/components/common/denied-toast";
 import { ThemeToggle } from "@/components/common/theme-toggle";
-import { Button } from "@/components/ui/button";
-import { logoutAction } from "@/lib/auth/actions";
+import { AppSidebar } from "@/components/shell/app-sidebar";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
+import { CommandSearch } from "@/components/shell/command-search";
+import { MobileTabs } from "@/components/shell/mobile-tabs";
+import { navFor } from "@/components/shell/nav-filter";
+import { QuickAdd } from "@/components/shell/quick-add";
+import { quickAddFor } from "@/components/shell/quick-add-items";
+import { UserMenu } from "@/components/shell/user-menu";
+import { Separator } from "@/components/ui/separator";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { requireUser } from "@/lib/auth/permissions";
+import { cn } from "@/lib/utils";
+import { NotificationBell } from "@/modules/notifications/components/notification-bell";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireUser();
+  const groups = navFor(user.permissions, user.roleKey);
+  const sidebarOpen = (await cookies()).get("sidebar_state")?.value !== "false";
+  const isApplicator = user.roleKey === "APPLICATOR";
+
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 border-b bg-card/80 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
-          <Link href={user.homePath} aria-label="Pinta home">
-            <PintaLogo />
-          </Link>
-          <div className="ml-auto flex items-center gap-2">
-            <div className="hidden text-right text-sm sm:block">
-              <div className="font-medium">{user.name}</div>
-              <div className="text-xs text-muted-foreground">{user.roleLabel}</div>
-            </div>
-            <ThemeToggle />
-            <form action={logoutAction}>
-              <Button
-                variant="ghost"
-                size="icon"
-                type="submit"
-                aria-label="Sign out"
-                title="Sign out"
-              >
-                <LogOut />
-              </Button>
-            </form>
+    <SidebarProvider defaultOpen={sidebarOpen}>
+      <AppSidebar groups={groups} homePath={user.homePath} />
+      <SidebarInset className="min-w-0">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur sm:px-4">
+          <SidebarTrigger className="size-9" />
+          <Separator orientation="vertical" className="mx-1 h-6" />
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            <CommandSearch groups={groups} homePath={user.homePath} />
           </div>
+          <div className="flex items-center gap-1 sm:gap-2">
+            <QuickAdd items={quickAddFor(user.permissions)} />
+            <NotificationBell userId={user.id} />
+            <ThemeToggle />
+            <UserMenu name={user.name ?? user.username} role={user.roleLabel} email={user.email} />
+          </div>
+        </header>
+        <div
+          className={cn(
+            "mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6",
+            isApplicator && "pb-24 md:pb-6",
+          )}
+        >
+          <div className="mb-4">
+            <Breadcrumbs />
+          </div>
+          {children}
         </div>
-      </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">{children}</main>
+      </SidebarInset>
+      {isApplicator ? <MobileTabs /> : null}
       <Suspense>
         <FlashToasts />
       </Suspense>
-    </div>
+    </SidebarProvider>
   );
 }

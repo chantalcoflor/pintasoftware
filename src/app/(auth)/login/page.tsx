@@ -17,9 +17,12 @@ export default async function LoginPage({
   const { next, reset } = await searchParams;
   return (
     <div className="space-y-8">
-      <div className="space-y-2">
-        <h2 className="text-3xl font-bold">Sign in</h2>
-        <p className="text-muted-foreground">Welcome back. Use your Pinta account.</p>
+      <div className="space-y-2.5">
+        <p className="text-sm font-medium text-orange-700 dark:text-orange-400">Welcome back</p>
+        <h1 className="text-[2rem] leading-tight font-semibold tracking-tight">Sign in to Pinta</h1>
+        <p className="text-[15px] text-muted-foreground">
+          Use your work email, username or employee number.
+        </p>
       </div>
       {reset ? (
         <p role="status" className="rounded-lg bg-success/10 px-3 py-2.5 text-sm text-success">

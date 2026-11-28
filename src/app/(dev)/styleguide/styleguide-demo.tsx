@@ -83,7 +83,7 @@ export function StyleguideDemo() {
     <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-2">
-          <PintaLogo withTagline />
+          <PintaLogo className="h-12" />
           <h1 className="text-3xl font-bold">Design system</h1>
           <p className="max-w-prose text-muted-foreground">
             Pinta&apos;s UI kit: brand orange for primary actions only, ink for text, generous white

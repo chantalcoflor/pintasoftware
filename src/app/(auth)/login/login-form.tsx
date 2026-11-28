@@ -1,5 +1,6 @@
 "use client";
 
+import { LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import { useActionState } from "react";
 
@@ -43,11 +44,16 @@ export function LoginForm({ next }: { next?: string }) {
         </div>
         <PasswordInput id="password" name="password" autoComplete="current-password" required />
       </div>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-muted-foreground">
         <Checkbox name="remember" value="on" />
-        Remember this device for 14 days
+        Keep me signed in on this device for 14 days
       </label>
       <SubmitButton pendingText="Signing in…">Sign in</SubmitButton>
+      <p className="flex items-start gap-2 border-t pt-5 text-xs leading-relaxed text-muted-foreground">
+        <LockKeyhole className="mt-0.5 size-3.5 shrink-0" />
+        For CPPMI staff only. Accounts lock after 5 wrong attempts; ask IT if you&apos;re locked
+        out.
+      </p>
     </form>
   );
 }

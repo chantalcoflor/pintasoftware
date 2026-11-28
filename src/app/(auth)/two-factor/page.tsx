@@ -17,9 +17,9 @@ export default async function TwoFactorPage({
   return (
     <div className="space-y-8">
       <div className="space-y-2">
-        <h2 className="text-3xl font-bold">
+        <h1 className="text-[2rem] leading-tight font-semibold tracking-tight">
           {enrolling ? "Turn on two-factor sign-in" : "Enter your code"}
-        </h2>
+        </h1>
         <p className="text-muted-foreground">
           {enrolling
             ? "Scan the QR code with Google Authenticator, Microsoft Authenticator or 1Password, then enter the 6-digit code."

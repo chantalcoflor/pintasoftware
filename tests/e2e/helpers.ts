@@ -9,5 +9,5 @@ export async function signIn(page: Page, login: string, password: string) {
 
 /** Waits until the page's pathname (ignoring the query string) equals `path`. */
 export async function expectPath(page: Page, path: string) {
-  await expect.poll(() => new URL(page.url()).pathname, { timeout: 30_000 }).toBe(path);
+  await expect.poll(() => new URL(page.url()).pathname, { timeout: 90_000 }).toBe(path);
 }

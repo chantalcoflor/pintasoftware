@@ -43,12 +43,20 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  render,
+  nativeButton,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  // A `render` element that isn't a <button> (e.g. a Next <Link>) keeps link semantics.
+  const isNative =
+    nativeButton ??
+    (!render || (typeof render === "object" && "type" in render && render.type === "button"));
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      render={render}
+      nativeButton={isNative}
       {...props}
     />
   );

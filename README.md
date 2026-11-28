@@ -18,8 +18,8 @@ previous one.
 | 1     | Scaffold, tooling, design system, `/styleguide`     | ✅ Done |
 | 2     | Database schema (all modules)                       | ✅ Done |
 | 3     | Login, roles, permissions, seed accounts            | ✅ Done |
-| 4     | App shell, role dashboards, calendar, announcements | ⏳ Next |
-| 5     | HR core: employees, probation, 201 files            | —       |
+| 4     | App shell, role dashboards, calendar, announcements | ✅ Done |
+| 5     | HR core: employees, probation, 201 files            | ⏳ Next |
 | 6     | Timekeeping and leave                               | —       |
 | 7     | Semi-monthly payroll engine                         | —       |
 | 7B    | CPPMI's current payroll method, real employees      | —       |
@@ -34,7 +34,8 @@ previous one.
 
 ## Try it (development logins)
 
-After `npm run db:seed`, sign in at `/login` with any of these. Each account must choose its own
+After `npm run db:seed`, sign in at `/login` with any of these. The seed also loads a small
+**fictional** demo dataset (employees, pending leave) for development; set `SEED_DEMO=0` to skip it. Each account must choose its own
 password at first sign-in. Change the domain to CPPMI's real one before go-live.
 
 | Role                               | Login (email or username)                       | Temporary password  | Lands on       |
@@ -43,6 +44,12 @@ password at first sign-in. Change the domain to CPPMI's real one before go-live.
 | Engineering, production, inventory | `engineering@pinta.cppmi.local` / `engineering` | `Pinta-Eng-2026!`   | `/engineering` |
 | IT admin                           | `it@pinta.cppmi.local` / `itadmin`              | `Pinta-IT-2026!`    | `/it`          |
 | Employee (applicator)              | `applicator@pinta.cppmi.local` / `202437`       | `Pinta-App-2026!`   | `/me`          |
+
+## Brand
+
+The Pinta logo kit lives in `public/brand/` (`pinta-logo-primary.svg`, `pinta-logo-on-dark.svg`,
+`pinta-logo-no-tagline.svg`, mono versions, `pinta-mark.svg`, `pinta-app-icon.svg`,
+`pinta-favicon.svg`). Drip mark + lowercase wordmark; orange `#FD6600`, ink `#0B2131`.
 
 ## Tech stack
 
