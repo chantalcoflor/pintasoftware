@@ -17,8 +17,8 @@ previous one.
 | 0     | Master context: agent rules, product brief          | ✅ Done |
 | 1     | Scaffold, tooling, design system, `/styleguide`     | ✅ Done |
 | 2     | Database schema (all modules)                       | ✅ Done |
-| 3     | Login, roles, permissions, seed accounts            | ⏳ Next |
-| 4     | App shell, role dashboards, calendar, announcements | —       |
+| 3     | Login, roles, permissions, seed accounts            | ✅ Done |
+| 4     | App shell, role dashboards, calendar, announcements | ⏳ Next |
 | 5     | HR core: employees, probation, 201 files            | —       |
 | 6     | Timekeeping and leave                               | —       |
 | 7     | Semi-monthly payroll engine                         | —       |
@@ -31,6 +31,18 @@ previous one.
 | 12    | Applicator self-service PWA                         | —       |
 | 13    | Reports, automations, extras                        | —       |
 | 14    | Security review, testing, go-live                   | —       |
+
+## Try it (development logins)
+
+After `npm run db:seed`, sign in at `/login` with any of these. Each account must choose its own
+password at first sign-in. Change the domain to CPPMI's real one before go-live.
+
+| Role                               | Login (email or username)                       | Temporary password  | Lands on       |
+| ---------------------------------- | ----------------------------------------------- | ------------------- | -------------- |
+| Admin (HR, payroll, accounting)    | `admin@pinta.cppmi.local` / `admin`             | `Pinta-Admin-2026!` | `/admin`       |
+| Engineering, production, inventory | `engineering@pinta.cppmi.local` / `engineering` | `Pinta-Eng-2026!`   | `/engineering` |
+| IT admin                           | `it@pinta.cppmi.local` / `itadmin`              | `Pinta-IT-2026!`    | `/it`          |
+| Employee (applicator)              | `applicator@pinta.cppmi.local` / `202437`       | `Pinta-App-2026!`   | `/me`          |
 
 ## Tech stack
 
@@ -56,7 +68,8 @@ both. Pinta talks to the website only through its signed webhooks and `/api/v1`.
 8. Load seed data and the four sample logins: `npm run db:seed` (from Stage 3).
 9. Run the app: `npm run dev` and open <http://localhost:3000> (the styleguide is at
    `/styleguide` in development).
-10. Check everything: `npm run typecheck && npm run lint && npm test`.
+10. Check everything: `npm run typecheck && npm run lint && npm test`; end-to-end tests with
+    `npm run test:e2e` (or `E2E_PORT=3001 npm run test:e2e` to reuse a running dev server).
 
 Integrations (website, WhatsApp, Messenger, Viber, email) are optional: leave their variables
 blank and those features stay hidden.

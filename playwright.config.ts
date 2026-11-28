@@ -4,6 +4,7 @@ const PORT = Number(process.env.E2E_PORT ?? 3100);
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalSetup: "./tests/e2e/global-setup.ts",
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"], ["html", { open: "never" }]],
@@ -18,6 +19,7 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
+    // Reuses a running dev server on E2E_PORT (e.g. E2E_PORT=3001 npm run test:e2e)
     command: `npm run build && npm run start -- -p ${PORT}`,
     port: PORT,
     reuseExistingServer: !process.env.CI,

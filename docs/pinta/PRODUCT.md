@@ -346,3 +346,24 @@ falls below it.
 - Company TIN and SSS / PhilHealth / Pag-IBIG employer numbers.
 - Postal code 4100 vs 4110 and the "Camos Subdivision" address line.
 - Naic's minimum-wage locality class.
+
+---
+
+## Engineering decisions
+
+### Sessions (Stage 3)
+
+Auth.js v5's Credentials provider only supports JWT sessions, but Pinta needs database
+sessions (8-hour idle timeout, 12-hour absolute limit, 14-day "remember this device",
+immediate sign-out of deactivated users, "revoke all sessions"). Pinta therefore keeps the
+Auth.js tables (`User`, `Account`, `Session`, `VerificationToken`) and runs its own small
+session layer in `src/lib/auth/session.ts`: the cookie `pinta_session` holds a random token
+and the database stores only its SHA-256. `src/proxy.ts` (Next 16's renamed middleware) only
+does the optimistic "has a cookie" check; every page, server action and route handler calls
+`requireUser()` / `requirePermission()`.
+
+### Roles are data
+
+`User.roleKey` references the `Role` table (not the `RoleKey` enum) so IT can clone roles in
+Stage 11 without a migration. `src/config/permissions.ts` seeds the matrix; the database is the
+source of truth at runtime.

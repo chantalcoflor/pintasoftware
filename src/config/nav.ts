@@ -1,3 +1,5 @@
+import type { PermissionKey } from "./permissions";
+
 /**
  * Sidebar navigation. Each item names the permission needed to see it; the shell
  * filters by the signed-in user's permissions (Stage 4). Icons are lucide names.
@@ -139,3 +141,14 @@ export const NAV: NavGroup[] = [
     ],
   },
 ];
+
+/**
+ * Who may enter each top-level area (any one permission is enough). Pages inside
+ * still check their own, narrower permissions.
+ */
+export const AREA_PERMISSIONS = {
+  admin: ["hr.manage", "payroll.view", "accounting.view", "attendance.manage", "leave.approve"],
+  engineering: ["crm.view", "inbox.view", "ops.view", "production.view", "inventory.view"],
+  it: ["it.users", "it.roles", "it.integrations", "it.settings"],
+  reports: ["reports.view"],
+} as const satisfies Record<string, readonly PermissionKey[]>;

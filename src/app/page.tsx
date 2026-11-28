@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
 
-export default function Root() {
-  redirect(process.env.NODE_ENV === "production" ? "/login" : "/styleguide");
+import { getSession } from "@/lib/auth/session";
+
+export default async function Root() {
+  const session = await getSession();
+  redirect(session ? session.user.homePath : "/login");
 }
