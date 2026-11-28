@@ -1,0 +1,31 @@
+# Private data: real salaries, employee lists, payslips. NEVER commit.
+docs/pinta/private/
+prisma/seed-data/private/
+*.xlsx
+*.xls
+
+# Env
+.env
+.env*.local
+!.env.example
+
+# Dependencies and builds
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Tests
+playwright-report/
+test-results/
+
+# Local storage / uploads
+storage/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
