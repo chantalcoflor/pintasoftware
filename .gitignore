@@ -29,3 +29,6 @@ storage/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Generated Prisma client
+src/generated/

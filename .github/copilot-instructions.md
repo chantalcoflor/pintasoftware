@@ -38,11 +38,11 @@ Nodemailer, Vitest + Playwright. Node >= 22.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-### This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from
-your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing
-any code that uses an API you are unsure of. Heed deprecation notices.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
 
@@ -51,12 +51,12 @@ any code that uses an API you are unsure of. Heed deprecation notices.
 Four roles today; adding a role must not require code changes to the auth layer (permissions
 are data: `Permission` + `RolePermission`).
 
-| Role | Who | Scope |
-| --- | --- | --- |
-| `ADMIN` | HR, Payroll & Accounting | Full HR, payroll, accounting; approves leave; posts announcements to anyone; edits every department's calendar |
-| `ENGINEERING` | Engineering, Production & Inventory | Inbox and leads, inspections, quotations, job orders, production, stock |
-| `IT_ADMIN` | IT | Users, roles, password resets, integrations, API keys, settings, audit log, backups. **No salary figures** |
-| `APPLICATOR` | Employees incl. field applicators | Self-service only: own profile, payslips, leave, attendance, assigned jobs, announcements, calendar |
+| Role          | Who                                 | Scope                                                                                                          |
+| ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `ADMIN`       | HR, Payroll & Accounting            | Full HR, payroll, accounting; approves leave; posts announcements to anyone; edits every department's calendar |
+| `ENGINEERING` | Engineering, Production & Inventory | Inbox and leads, inspections, quotations, job orders, production, stock                                        |
+| `IT_ADMIN`    | IT                                  | Users, roles, password resets, integrations, API keys, settings, audit log, backups. **No salary figures**     |
+| `APPLICATOR`  | Employees incl. field applicators   | Self-service only: own profile, payslips, leave, attendance, assigned jobs, announcements, calendar            |
 
 The full permission matrix is in `docs/pinta/PRODUCT.md`.
 

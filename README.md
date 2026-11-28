@@ -1,1 +1,101 @@
-# pintasoftware
+# Pinta
+
+**Pinta by COVERALL** is the all-in-one CRM + HRIS for Coverall Preventive Products and
+Maintenance Inc. (CPPMI), Naic, Cavite. It brings HR (201 files, probation, timekeeping, leave),
+semi-monthly payroll, light accounting, a unified customer inbox (website, email, WhatsApp,
+Messenger, Viber), engineering, production and inventory into one internal web app.
+
+"Pinta" is Filipino for "paint".
+
+## Build progress
+
+Pinta is built in stages; each stage has its own branch (`stage-NN-<name>`), stacked on the
+previous one.
+
+| Stage | Scope                                               | Status  |
+| ----- | --------------------------------------------------- | ------- |
+| 0     | Master context: agent rules, product brief          | ✅ Done |
+| 1     | Scaffold, tooling, design system, `/styleguide`     | ✅ Done |
+| 2     | Database schema (all modules)                       | ⏳ Next |
+| 3     | Login, roles, permissions, seed accounts            | —       |
+| 4     | App shell, role dashboards, calendar, announcements | —       |
+| 5     | HR core: employees, probation, 201 files            | —       |
+| 6     | Timekeeping and leave                               | —       |
+| 7     | Semi-monthly payroll engine                         | —       |
+| 7B    | CPPMI's current payroll method, real employees      | —       |
+| 7C    | Payslip PDFs and envelope print pack                | —       |
+| 8     | Accounting (light double-entry)                     | —       |
+| 9     | Website integration and unified inbox               | —       |
+| 10    | Engineering, production and inventory               | —       |
+| 11    | IT admin console                                    | —       |
+| 12    | Applicator self-service PWA                         | —       |
+| 13    | Reports, automations, extras                        | —       |
+| 14    | Security review, testing, go-live                   | —       |
+
+## Tech stack
+
+Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · shadcn/ui (Base UI)
+· Prisma 7 + PostgreSQL · Zod 4 · Auth.js v5 · TanStack Table · FullCalendar · Recharts ·
+@react-pdf/renderer · Nodemailer · Vitest + Playwright. Node 22 or newer.
+
+It mirrors the [CPPMI website](https://github.com/chantalcoflor) stack so one team can maintain
+both. Pinta talks to the website only through its signed webhooks and `/api/v1`.
+
+## Set up in 10 steps
+
+1. Install **Node.js 22+** and **Git**.
+2. Clone the repo and enter it: `git clone https://github.com/chantalcoflor/pintasoftware.git && cd pintasoftware`.
+3. Install dependencies: `npm install` (this also generates the Prisma client).
+4. Copy the environment file: `cp .env.example .env.local`.
+5. Generate secrets and paste them into `.env.local`:
+   `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` once for
+   `AUTH_SECRET` and once for `DATA_ENCRYPTION_KEY`. Back up the encryption key separately.
+6. Start a local database: `npm run db:start` (Prisma's built-in Postgres) and put the TCP URL
+   it prints into `DATABASE_URL`. Keep `DATABASE_POOL_MAX="1"` for this local database.
+7. Create the tables: `npm run db:migrate` (from Stage 2).
+8. Load seed data and the four sample logins: `npm run db:seed` (from Stage 3).
+9. Run the app: `npm run dev` and open <http://localhost:3000> (the styleguide is at
+   `/styleguide` in development).
+10. Check everything: `npm run typecheck && npm run lint && npm test`.
+
+Integrations (website, WhatsApp, Messenger, Viber, email) are optional: leave their variables
+blank and those features stay hidden.
+
+## Scripts
+
+| Script                                 | What it does                                            |
+| -------------------------------------- | ------------------------------------------------------- |
+| `dev` / `build` / `start`              | Next.js dev server, production build, production server |
+| `typecheck` / `lint` / `format`        | TypeScript, ESLint, Prettier                            |
+| `test` / `test:e2e`                    | Vitest unit tests, Playwright end-to-end tests          |
+| `db:start` / `db:stop`                 | Local Prisma Postgres                                   |
+| `db:migrate` / `db:seed` / `db:studio` | Migrations, seed data, Prisma Studio                    |
+
+## Project layout
+
+```
+src/app/(auth)/        login, password reset, 2FA
+src/app/(app)/         signed-in pages per module
+src/app/api/           route handlers (webhooks, cron, files)
+src/modules/<module>/  actions.ts, queries.ts, schemas.ts, components/
+src/lib/               db, env, money, dates, crypto, audit, auth, integrations
+src/config/            company facts, roles, navigation
+prisma/schema/         one .prisma file per module
+docs/pinta/            product brief, ERD, runbooks
+```
+
+## Rules that never bend
+
+- Money is integer **centavos**; dates are stored in UTC and computed in **Asia/Manila**.
+- Every server action and API route checks the session **and** the permission.
+- Government IDs and bank accounts are encrypted (AES-256-GCM) and masked except to Admin.
+- Payroll rates live in versioned tables, never in code.
+- **Private data never enters git**: `docs/pinta/private/` and `prisma/seed-data/private/` are
+  gitignored. Real salaries and payslips stay there.
+
+See [AGENTS.md](AGENTS.md) and [docs/pinta/PRODUCT.md](docs/pinta/PRODUCT.md) for the full rules
+and product brief.
+
+---
+
+Internal software for Coverall Preventive Products and Maintenance Inc. Not for public use.

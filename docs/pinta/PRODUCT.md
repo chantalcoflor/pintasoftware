@@ -13,28 +13,28 @@ Company facts below are copied from the website repo (`coverallwebsite`, branch
 
 Source: `src/config/site.ts`, `src/data/company-profile.ts`.
 
-| Field | Value |
-| --- | --- |
-| Legal name | Coverall Preventive Products and Maintenance Inc. |
-| Short name | CPPMI |
-| Brand | Coverall ("COVERALL" on products) |
-| Website tagline | "We'll cover everything for you!" |
-| Founded | 14 February 2002 (family corporation) |
-| Employees | About 100 |
-| Client accounts | 200+ |
-| Address | CPPMI Bldg 1, Coverall Compound, Brgy. Calubcob, Naic, Cavite, Philippines 4100 |
-| Landlines | (02) 8664-8860 (primary), (02) 8475-4440 |
-| Mobiles | +63 917 362 4701, +63 916 679 4418, +63 947 576 8450 |
-| Email | coverall.incorporated@gmail.com |
-| Facebook | https://www.facebook.com/coverall.incorporated |
-| Instagram | https://www.instagram.com/coverall.incorporated |
-| Messenger | https://m.me/coverall.incorporated |
-| Viber | +639173624701 |
-| WhatsApp | None yet. Stage 9 adds it. Number: `[CONFIRM]` |
-| Office / plant hours | Monday to Saturday, 7:00 AM – 4:00 PM (`Mo-Sa 07:00-16:00`) |
-| Locale / currency / time zone | `en-PH` / `PHP` / `Asia/Manila` |
-| Company TIN | `[CONFIRM]` |
-| SSS / PhilHealth / Pag-IBIG employer numbers | `[CONFIRM]` |
+| Field                                        | Value                                                                           |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| Legal name                                   | Coverall Preventive Products and Maintenance Inc.                               |
+| Short name                                   | CPPMI                                                                           |
+| Brand                                        | Coverall ("COVERALL" on products)                                               |
+| Website tagline                              | "We'll cover everything for you!"                                               |
+| Founded                                      | 14 February 2002 (family corporation)                                           |
+| Employees                                    | About 100                                                                       |
+| Client accounts                              | 200+                                                                            |
+| Address                                      | CPPMI Bldg 1, Coverall Compound, Brgy. Calubcob, Naic, Cavite, Philippines 4100 |
+| Landlines                                    | (02) 8664-8860 (primary), (02) 8475-4440                                        |
+| Mobiles                                      | +63 917 362 4701, +63 916 679 4418, +63 947 576 8450                            |
+| Email                                        | coverall.incorporated@gmail.com                                                 |
+| Facebook                                     | https://www.facebook.com/coverall.incorporated                                  |
+| Instagram                                    | https://www.instagram.com/coverall.incorporated                                 |
+| Messenger                                    | https://m.me/coverall.incorporated                                              |
+| Viber                                        | +639173624701                                                                   |
+| WhatsApp                                     | None yet. Stage 9 adds it. Number: `[CONFIRM]`                                  |
+| Office / plant hours                         | Monday to Saturday, 7:00 AM – 4:00 PM (`Mo-Sa 07:00-16:00`)                     |
+| Locale / currency / time zone                | `en-PH` / `PHP` / `Asia/Manila`                                                 |
+| Company TIN                                  | `[CONFIRM]`                                                                     |
+| SSS / PhilHealth / Pag-IBIG employer numbers | `[CONFIRM]`                                                                     |
 
 **Address discrepancy `[CONFIRM]`:** the website uses postal code **4100**. The June 2026
 payroll workbook's payslips use **4110**, and one sheet says "Camos Subdivision". Pinta uses
@@ -88,15 +88,15 @@ Lima Land, Starmall, Westlake Medical Center, Technopoint Ortigas, The Podium Ma
 
 From `src/app/globals.css`:
 
-| Token | Value | Use |
-| --- | --- | --- |
-| Orange | `#fd6600` (hover `#e25a00`) | Primary actions only (a fill) |
-| Orange text on light | `#b84a00` | AA-compliant orange text |
-| Ink | `#0b2131` (950: `#061521`) | Text, dark panels |
-| Ivory | `#fbf8f3` | Light background |
-| Teal | `#0b5d5c` on `#e6f5f4` | Info, links, labels |
-| Sand | `#f4ede4` / `#e9dfd3` / `#d8cbbb` | Neutrals |
-| Dark background | `#0b1620` | Pinta dark mode |
+| Token                | Value                             | Use                           |
+| -------------------- | --------------------------------- | ----------------------------- |
+| Orange               | `#fd6600` (hover `#e25a00`)       | Primary actions only (a fill) |
+| Orange text on light | `#b84a00`                         | AA-compliant orange text      |
+| Ink                  | `#0b2131` (950: `#061521`)        | Text, dark panels             |
+| Ivory                | `#fbf8f3`                         | Light background              |
+| Teal                 | `#0b5d5c` on `#e6f5f4`            | Info, links, labels           |
+| Sand                 | `#f4ede4` / `#e9dfd3` / `#d8cbbb` | Neutrals                      |
+| Dark background      | `#0b1620`                         | Pinta dark mode               |
 
 Contrast rule from the website: text on orange is ink (about 5.9:1), never white (about 3:1).
 Font: Plus Jakarta Sans.
@@ -125,42 +125,42 @@ Name: **Pinta** (Filipino for "paint"). Login tagline: **"Pinta by COVERALL"**.
 Four roles now. Permissions are data (`Permission`, `RolePermission`), so new roles (e.g.
 SUPERVISOR, WAREHOUSE) can be added without auth-layer code changes.
 
-| Role | Who | Home |
-| --- | --- | --- |
-| `ADMIN` | HR, Payroll & Accounting | `/admin` |
-| `ENGINEERING` | Engineering, Production & Inventory | `/engineering` |
-| `IT_ADMIN` | IT (no salary figures) | `/it` |
-| `APPLICATOR` | Employees, including field applicators | `/me` |
+| Role          | Who                                    | Home           |
+| ------------- | -------------------------------------- | -------------- |
+| `ADMIN`       | HR, Payroll & Accounting               | `/admin`       |
+| `ENGINEERING` | Engineering, Production & Inventory    | `/engineering` |
+| `IT_ADMIN`    | IT (no salary figures)                 | `/it`          |
+| `APPLICATOR`  | Employees, including field applicators | `/me`          |
 
 ### Permission matrix
 
 ✓ = full, R = read, Own = own records only, — = none.
 
-| Area | Admin | Engineering | IT Admin | Applicator |
-| --- | --- | --- | --- | --- |
-| Employees and 201 files | ✓ | R (crew list only) | R (no salary) | Own |
-| Payroll, payslips | ✓ | — | — | Own payslips |
-| Accounting | ✓ | — | — | — |
-| Leave approvals | ✓ | Approve own crew (optional) | — | File own |
-| Attendance | ✓ | R (crew) | — | Own clock in/out |
-| Announcements | ✓ post to all | Post to own department | Post system notices | Read |
-| Company calendar | ✓ edit all departments | Edit Engineering/Production | Edit IT | Read + own leave |
-| Inbox, leads, quotations | R | ✓ | — | — |
-| Job orders, inspections | R | ✓ | — | Own assigned jobs |
-| Production, inventory | R | ✓ | — | Log materials used on own job |
-| Users, roles, integrations, audit log | R audit log | — | ✓ | — |
+| Area                                  | Admin                  | Engineering                 | IT Admin            | Applicator                    |
+| ------------------------------------- | ---------------------- | --------------------------- | ------------------- | ----------------------------- |
+| Employees and 201 files               | ✓                      | R (crew list only)          | R (no salary)       | Own                           |
+| Payroll, payslips                     | ✓                      | —                           | —                   | Own payslips                  |
+| Accounting                            | ✓                      | —                           | —                   | —                             |
+| Leave approvals                       | ✓                      | Approve own crew (optional) | —                   | File own                      |
+| Attendance                            | ✓                      | R (crew)                    | —                   | Own clock in/out              |
+| Announcements                         | ✓ post to all          | Post to own department      | Post system notices | Read                          |
+| Company calendar                      | ✓ edit all departments | Edit Engineering/Production | Edit IT             | Read + own leave              |
+| Inbox, leads, quotations              | R                      | ✓                           | —                   | —                             |
+| Job orders, inspections               | R                      | ✓                           | —                   | Own assigned jobs             |
+| Production, inventory                 | R                      | ✓                           | —                   | Log materials used on own job |
+| Users, roles, integrations, audit log | R audit log            | —                           | ✓                   | —                             |
 
 ### Development seed accounts
 
 Local development only. Every user must change the password at first login. Change the
 domain to CPPMI's real one before go-live.
 
-| Role | Login (email / username) | Temporary password | Lands on |
-| --- | --- | --- | --- |
-| Admin | `admin@pinta.cppmi.local` / `admin` | `Pinta-Admin-2026!` | `/admin` |
-| Engineering | `engineering@pinta.cppmi.local` / `engineering` | `Pinta-Eng-2026!` | `/engineering` |
-| IT Admin | `it@pinta.cppmi.local` / `itadmin` | `Pinta-IT-2026!` | `/it` |
-| Applicator | `applicator@pinta.cppmi.local` / `202437` | `Pinta-App-2026!` | `/me` |
+| Role        | Login (email / username)                        | Temporary password  | Lands on       |
+| ----------- | ----------------------------------------------- | ------------------- | -------------- |
+| Admin       | `admin@pinta.cppmi.local` / `admin`             | `Pinta-Admin-2026!` | `/admin`       |
+| Engineering | `engineering@pinta.cppmi.local` / `engineering` | `Pinta-Eng-2026!`   | `/engineering` |
+| IT Admin    | `it@pinta.cppmi.local` / `itadmin`              | `Pinta-IT-2026!`    | `/it`          |
+| Applicator  | `applicator@pinta.cppmi.local` / `202437`       | `Pinta-App-2026!`   | `/me`          |
 
 ---
 
@@ -199,50 +199,50 @@ Bearer keys (`cppmi_…`), 600 requests/minute per key. Scopes: `orders:read`,
 `orders:write`, `leads:read`, `leads:write`, `uploads:read`, `catalog:read`,
 `catalog:write`, `settings:read`, `settings:write`, `ops`.
 
-| Endpoint | Notes |
-| --- | --- |
-| `GET /orders`, `GET /orders/{orderNumber}` | `limit`, `cursor`, `updatedSince`, `status`, `paymentStatus` |
-| `PATCH /orders/{orderNumber}` | `status`, `paymentStatus`, `deliveryFeeCentavos`, `adminNotes`, `note`, `notifyCustomer` |
-| `GET /leads`, `GET /leads/{reference}`, `PATCH /leads/{reference}` | Lead status `NEW`, `CONTACTED`, `WON`, `LOST` |
-| `GET /uploads/{id}` | Private files; proxy through Pinta |
-| `GET /products`, `PATCH /products/{slug}`, `PATCH /variants[/{sku}]`, `POST /products/{slug}/colors` | Catalog |
-| `GET /settings`, `PUT /settings/{key}` | `bankAccounts`, `minimumOrderCentavos`, `pickup`, `announcement`, `vat` |
-| `GET /delivery-zones`, `PATCH /delivery-zones/{code}` | PSGC codes |
-| `GET /ops/outbox`, `POST /ops/outbox` | Website email/CRM outbox |
+| Endpoint                                                                                             | Notes                                                                                    |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `GET /orders`, `GET /orders/{orderNumber}`                                                           | `limit`, `cursor`, `updatedSince`, `status`, `paymentStatus`                             |
+| `PATCH /orders/{orderNumber}`                                                                        | `status`, `paymentStatus`, `deliveryFeeCentavos`, `adminNotes`, `note`, `notifyCustomer` |
+| `GET /leads`, `GET /leads/{reference}`, `PATCH /leads/{reference}`                                   | Lead status `NEW`, `CONTACTED`, `WON`, `LOST`                                            |
+| `GET /uploads/{id}`                                                                                  | Private files; proxy through Pinta                                                       |
+| `GET /products`, `PATCH /products/{slug}`, `PATCH /variants[/{sku}]`, `POST /products/{slug}/colors` | Catalog                                                                                  |
+| `GET /settings`, `PUT /settings/{key}`                                                               | `bankAccounts`, `minimumOrderCentavos`, `pickup`, `announcement`, `vat`                  |
+| `GET /delivery-zones`, `PATCH /delivery-zones/{code}`                                                | PSGC codes                                                                               |
+| `GET /ops/outbox`, `POST /ops/outbox`                                                                | Website email/CRM outbox                                                                 |
 
 Errors: `{ "error": { "code", "message" } }`; 400, 401, 403, 404, 409, 422
 (`invalid_transition`), 429.
 
 ### Order status transitions (enforce the same table in Pinta's UI)
 
-| From | Allowed next |
-| --- | --- |
-| `PENDING_PAYMENT` | `PAID`, `CONFIRMED`, `CANCELLED` |
-| `PAID` | `CONFIRMED`, `PROCESSING`, `READY_FOR_PICKUP`, `OUT_FOR_DELIVERY`, `CANCELLED`, `REFUNDED` |
-| `CONFIRMED` | `PROCESSING`, `READY_FOR_PICKUP`, `OUT_FOR_DELIVERY`, `COMPLETED`, `CANCELLED` |
-| `PROCESSING` | `READY_FOR_PICKUP`, `OUT_FOR_DELIVERY`, `CANCELLED` |
-| `READY_FOR_PICKUP` | `COMPLETED`, `CANCELLED` |
-| `OUT_FOR_DELIVERY` | `COMPLETED`, `CONFIRMED` (failed attempt) |
-| `COMPLETED` | `REFUNDED` |
-| `CANCELLED`, `REFUNDED` | — |
+| From                    | Allowed next                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `PENDING_PAYMENT`       | `PAID`, `CONFIRMED`, `CANCELLED`                                                           |
+| `PAID`                  | `CONFIRMED`, `PROCESSING`, `READY_FOR_PICKUP`, `OUT_FOR_DELIVERY`, `CANCELLED`, `REFUNDED` |
+| `CONFIRMED`             | `PROCESSING`, `READY_FOR_PICKUP`, `OUT_FOR_DELIVERY`, `COMPLETED`, `CANCELLED`             |
+| `PROCESSING`            | `READY_FOR_PICKUP`, `OUT_FOR_DELIVERY`, `CANCELLED`                                        |
+| `READY_FOR_PICKUP`      | `COMPLETED`, `CANCELLED`                                                                   |
+| `OUT_FOR_DELIVERY`      | `COMPLETED`, `CONFIRMED` (failed attempt)                                                  |
+| `COMPLETED`             | `REFUNDED`                                                                                 |
+| `CANCELLED`, `REFUNDED` | —                                                                                          |
 
 Pick-up orders can't be `OUT_FOR_DELIVERY`; delivery orders can't be `READY_FOR_PICKUP`.
 
 ### Website enums (from `prisma/schema.prisma`)
 
-| Enum | Values |
-| --- | --- |
-| `OrderStatus` | `PENDING_PAYMENT PAID CONFIRMED PROCESSING READY_FOR_PICKUP OUT_FOR_DELIVERY COMPLETED CANCELLED REFUNDED` |
-| `PaymentStatus` | `UNPAID AWAITING_VERIFICATION PAID FAILED REFUNDED` |
-| `PaymentMethod` | `PAYMONGO BANK_TRANSFER COD PAY_ON_PICKUP` |
-| `FulfillmentType` | `DELIVERY PICKUP` |
-| `CustomerType` | `HOMEOWNER CONTRACTOR COMPANY DEALER` |
-| `VatMode` | `INCLUSIVE EXCLUSIVE` (rate in basis points, 1200 = 12%) |
-| `LeadType` | `SITE_INSPECTION` (`INS-`), `QUOTATION` (`QUO-`), `DEALER_APPLICATION` (`AGT-`, formerly `DLR-`), `CONTACT` (`MSG-`) |
-| `LeadStatus` | `NEW CONTACTED WON LOST` |
-| `VariantKind` | `STANDARD WHITE BLACK CUSTOM` |
-| `UploadKind` | `PROOF_OF_PAYMENT INSPECTION_PHOTO PRODUCT_IMAGE PROJECT_IMAGE DOCUMENT` |
-| `PaintSystemRole` | `SURFACE_PREP SEALER PRIMER INTERMEDIATE TOPCOAT WATERPROOFING` |
+| Enum              | Values                                                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `OrderStatus`     | `PENDING_PAYMENT PAID CONFIRMED PROCESSING READY_FOR_PICKUP OUT_FOR_DELIVERY COMPLETED CANCELLED REFUNDED`           |
+| `PaymentStatus`   | `UNPAID AWAITING_VERIFICATION PAID FAILED REFUNDED`                                                                  |
+| `PaymentMethod`   | `PAYMONGO BANK_TRANSFER COD PAY_ON_PICKUP`                                                                           |
+| `FulfillmentType` | `DELIVERY PICKUP`                                                                                                    |
+| `CustomerType`    | `HOMEOWNER CONTRACTOR COMPANY DEALER`                                                                                |
+| `VatMode`         | `INCLUSIVE EXCLUSIVE` (rate in basis points, 1200 = 12%)                                                             |
+| `LeadType`        | `SITE_INSPECTION` (`INS-`), `QUOTATION` (`QUO-`), `DEALER_APPLICATION` (`AGT-`, formerly `DLR-`), `CONTACT` (`MSG-`) |
+| `LeadStatus`      | `NEW CONTACTED WON LOST`                                                                                             |
+| `VariantKind`     | `STANDARD WHITE BLACK CUSTOM`                                                                                        |
+| `UploadKind`      | `PROOF_OF_PAYMENT INSPECTION_PHOTO PRODUCT_IMAGE PROJECT_IMAGE DOCUMENT`                                             |
+| `PaintSystemRole` | `SURFACE_PREP SEALER PRIMER INTERMEDIATE TOPCOAT WATERPROOFING`                                                      |
 
 Identifiers: order numbers `CPPMI-YYYYMMDD-NNNN` (Manila date); SKUs
 `<code without spaces>-<WHT|BLK|CUS|STD>`, e.g. `C-RP100-WHT`. Phones normalized to
@@ -266,39 +266,39 @@ the first live run; add a new row with a new effective date when a rate changes.
 
 ### Government contributions (monthly)
 
-| Program | Rate | Employee | Employer | Salary base limits |
-| --- | --- | --- | --- | --- |
-| SSS | 15% of Monthly Salary Credit (MSC) | 5% | 10% + EC | MSC ₱5,000 to ₱35,000 in ₱500 steps; top employee share ₱1,750 (MPF portion above MSC ₱20,000) |
-| PhilHealth | 5% of monthly basic salary | 2.5% | 2.5% | Floor ₱10,000 (₱500 total), ceiling ₱100,000 (₱5,000 total) |
-| Pag-IBIG (HDMF) | 2% (employee 1% if pay ≤ ₱1,500) | 2% | 2% | Fund salary capped at ₱10,000, so max ₱200 each (Circular 460) |
+| Program         | Rate                               | Employee | Employer | Salary base limits                                                                             |
+| --------------- | ---------------------------------- | -------- | -------- | ---------------------------------------------------------------------------------------------- |
+| SSS             | 15% of Monthly Salary Credit (MSC) | 5%       | 10% + EC | MSC ₱5,000 to ₱35,000 in ₱500 steps; top employee share ₱1,750 (MPF portion above MSC ₱20,000) |
+| PhilHealth      | 5% of monthly basic salary         | 2.5%     | 2.5%     | Floor ₱10,000 (₱500 total), ceiling ₱100,000 (₱5,000 total)                                    |
+| Pag-IBIG (HDMF) | 2% (employee 1% if pay ≤ ₱1,500)   | 2%       | 2%       | Fund salary capped at ₱10,000, so max ₱200 each (Circular 460)                                 |
 
 ### BIR withholding tax, semi-monthly (TRAIN, RR 11-2018 Annex E, effective 1 Jan 2023, in force for 2026)
 
-| Taxable pay per cut-off | Tax to withhold |
-| --- | --- |
-| ₱10,417 and below | ₱0 |
-| ₱10,417 to ₱16,666 | 15% of the excess over ₱10,417 |
-| ₱16,667 to ₱33,332 | ₱937.50 + 20% of the excess over ₱16,667 |
-| ₱33,333 to ₱83,332 | ₱4,270.70 + 25% of the excess over ₱33,333 |
-| ₱83,333 to ₱333,332 | ₱16,770.70 + 30% of the excess over ₱83,333 |
-| ₱333,333 and above | ₱91,770.70 + 35% of the excess over ₱333,333 |
+| Taxable pay per cut-off | Tax to withhold                              |
+| ----------------------- | -------------------------------------------- |
+| ₱10,417 and below       | ₱0                                           |
+| ₱10,417 to ₱16,666      | 15% of the excess over ₱10,417               |
+| ₱16,667 to ₱33,332      | ₱937.50 + 20% of the excess over ₱16,667     |
+| ₱33,333 to ₱83,332      | ₱4,270.70 + 25% of the excess over ₱33,333   |
+| ₱83,333 to ₱333,332     | ₱16,770.70 + 30% of the excess over ₱83,333  |
+| ₱333,333 and above      | ₱91,770.70 + 35% of the excess over ₱333,333 |
 
 The monthly table starts at ₱20,833 (0%) and tops out at ₱183,541.80 + 35% over ₱666,667.
 Seed the semi-monthly, monthly and annual tables (annual for year-end annualization).
 
 ### Pay multipliers (DOLE Labor Code rules)
 
-| Day type | First 8 hours | Overtime hour |
-| --- | --- | --- |
-| Ordinary working day | 100% | 125% |
-| Rest day | 130% | 169% |
-| Special non-working day | 130% | 169% |
-| Special non-working day on a rest day | 150% | 195% |
-| Regular holiday | 200% | 260% |
-| Regular holiday on a rest day | 260% | 338% |
-| Double regular holiday | 300% | 390% |
-| Double regular holiday on a rest day | 390% | 507% |
-| Special working day | 100% | 125% |
+| Day type                              | First 8 hours | Overtime hour |
+| ------------------------------------- | ------------- | ------------- |
+| Ordinary working day                  | 100%          | 125%          |
+| Rest day                              | 130%          | 169%          |
+| Special non-working day               | 130%          | 169%          |
+| Special non-working day on a rest day | 150%          | 195%          |
+| Regular holiday                       | 200%          | 260%          |
+| Regular holiday on a rest day         | 260%          | 338%          |
+| Double regular holiday                | 300%          | 390%          |
+| Double regular holiday on a rest day  | 390%          | 507%          |
+| Special working day                   | 100%          | 125%          |
 
 Night differential: +10% of the applicable hourly rate for 10 PM – 6 AM. Unworked regular
 holiday: 100%. Unworked special non-working day: no work, no pay unless company policy says

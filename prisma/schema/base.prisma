@@ -1,0 +1,15 @@
+// Pinta — Prisma schema (PostgreSQL). One file per module in this folder.
+//
+// Conventions
+// - Money is integer CENTAVOS (Int). Never floats.
+// - Dates are stored UTC; pay periods are computed in Asia/Manila.
+// - cuid() ids; createdAt/updatedAt on every model; deletedAt on people/customers.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

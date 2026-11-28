@@ -1,0 +1,246 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Pinta design system — inherits the CPPMI website brand.
+ *   Orange #fd6600 = primary ACTIONS only (a fill; text on it is ink, never white).
+ *   Ink #0b2131 = text. Ivory #fbf8f3 = light background, #0b1620 = dark background.
+ *   Teal #0b5d5c on #e6f5f4 = info. Success / warning / danger for status.
+ *
+ * Contrast rules (WCAG AA):
+ *   - Orange is a FILL. Text on orange is ink-950 (≈ 5.9:1), never white (≈ 3:1).
+ *   - Orange TEXT on light backgrounds uses orange-700 #B84A00 (≈ 4.9:1 on ivory).
+ *   - On ink backgrounds, orange-400/500 text is fine (≈ 6:1+).
+ */
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Brand scales */
+  --color-orange-50: #fff4ec;
+  --color-orange-100: #ffe3cf;
+  --color-orange-300: #ffab6b;
+  --color-orange-400: #ff8a33;
+  --color-orange-500: #fd6600; /* logo orange */
+  --color-orange-600: #e25a00;
+  --color-orange-700: #b84a00; /* AA text on light */
+  --color-amber-400: #ff9933; /* logo light orange */
+
+  --color-ink-50: #f2f6f9;
+  --color-ink-100: #e3ebf1;
+  --color-ink-200: #c5d4de;
+  --color-ink-300: #94acbc;
+  --color-ink-500: #4a6a80;
+  --color-ink-700: #1d4a66;
+  --color-ink-800: #12324a;
+  --color-ink-900: #0b2131;
+  --color-ink-950: #061521;
+
+  /* Secondary accent from the logo's dark teal: links, labels, info (orange stays for CTAs) */
+  --color-teal-50: #e6f5f4;
+  --color-teal-100: #c4e8e6;
+  --color-teal-300: #6fc3bf;
+  --color-teal-500: #17908e;
+  --color-teal-600: #0f7674;
+  --color-teal-700: #0b5d5c;
+
+  --color-ivory: #fbf8f3;
+  --color-sand-100: #f4ede4;
+  --color-sand-200: #e9dfd3;
+  --color-sand-300: #d8cbbb;
+
+  /* shadcn semantic mapping */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --shadow-soft: 0 1px 2px rgb(12 30 40 / 0.04), 0 8px 24px -8px rgb(12 30 40 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(12 30 40 / 0.05), 0 24px 48px -16px rgb(12 30 40 / 0.22);
+}
+
+:root {
+  --background: #fbf8f3; /* ivory */
+  --foreground: #0b2131; /* ink */
+  --card: #ffffff;
+  --card-foreground: #0b2131;
+  --popover: #ffffff;
+  --popover-foreground: #0b2131;
+  --primary: #fd6600; /* orange: actions only */
+  --primary-foreground: #061521; /* ink text on orange (AA) */
+  --secondary: #0b2131;
+  --secondary-foreground: #ffffff;
+  --muted: #f4ede4;
+  --muted-foreground: #4a6a80;
+  --accent: #e6f5f4; /* teal tint: info, hover */
+  --accent-foreground: #0b5d5c;
+  --destructive: #c62828;
+  --border: #e9dfd3;
+  --input: #d8cbbb;
+  --ring: #fd6600;
+  --success: #1f7a4d;
+  --success-foreground: #e8f5ee;
+  --warning: #b45309;
+  --warning-foreground: #fff5e6;
+  --danger: #c62828;
+  --danger-foreground: #fdecec;
+  --info: #0b5d5c;
+  --info-foreground: #e6f5f4;
+  --chart-1: #fd6600;
+  --chart-2: #0b5d5c;
+  --chart-3: #1d4a66;
+  --chart-4: #ff9933;
+  --chart-5: #94acbc;
+  --radius: 0.75rem;
+  --sidebar: #0b2131;
+  --sidebar-foreground: #e3ebf1;
+  --sidebar-primary: #fd6600;
+  --sidebar-primary-foreground: #061521;
+  --sidebar-accent: #12324a;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.1);
+  --sidebar-ring: #fd6600;
+}
+
+.dark {
+  --background: #0b1620;
+  --foreground: #e3ebf1;
+  --card: #102230;
+  --card-foreground: #e3ebf1;
+  --popover: #102230;
+  --popover-foreground: #e3ebf1;
+  --primary: #fd6600;
+  --primary-foreground: #061521;
+  --secondary: #1d4a66;
+  --secondary-foreground: #ffffff;
+  --muted: #142a3a;
+  --muted-foreground: #94acbc;
+  --accent: #0f3a3a;
+  --accent-foreground: #6fc3bf;
+  --destructive: #ef5350;
+  --border: #1f3a4e;
+  --input: #2a4a60;
+  --ring: #ff8a33;
+  --success: #4caf80;
+  --success-foreground: #0d2a1d;
+  --warning: #f0a04b;
+  --warning-foreground: #2e1d06;
+  --danger: #ef5350;
+  --danger-foreground: #2e0f0f;
+  --info: #6fc3bf;
+  --info-foreground: #0b2a2a;
+  --chart-1: #ff8a33;
+  --chart-2: #6fc3bf;
+  --chart-3: #94acbc;
+  --chart-4: #ffab6b;
+  --chart-5: #4a6a80;
+  --sidebar: #07111a;
+  --sidebar-foreground: #e3ebf1;
+  --sidebar-primary: #fd6600;
+  --sidebar-primary-foreground: #061521;
+  --sidebar-accent: #12324a;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.08);
+  --sidebar-ring: #fd6600;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading tracking-tight text-balance;
+  }
+  ::selection {
+    background: #ffe3cf;
+    color: #07131a;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* FullCalendar theming (Stage 4) */
+.fc {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--card);
+  --fc-neutral-bg-color: var(--muted);
+  --fc-today-bg-color: color-mix(in oklch, var(--primary) 8%, transparent);
+  --fc-button-bg-color: var(--card);
+  --fc-button-text-color: var(--foreground);
+  --fc-button-border-color: var(--border);
+  --fc-button-hover-bg-color: var(--muted);
+  --fc-button-hover-border-color: var(--border);
+  --fc-button-active-bg-color: var(--secondary);
+  --fc-button-active-border-color: var(--secondary);
+  --fc-event-border-color: transparent;
+  font-size: 0.875rem;
+}
+.fc .fc-button-primary:not(:disabled).fc-button-active {
+  color: var(--secondary-foreground);
+}
