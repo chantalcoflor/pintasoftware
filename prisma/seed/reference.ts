@@ -1,49 +1,17 @@
 /** Reference data: departments, positions, schedule, holidays, leave types, chart of accounts. */
 
+/** Departments in CPPMI's payroll file, plus IT (staffed later). [code, name] */
 export const DEPARTMENTS = [
   ["ADMIN", "Admin"],
-  ["ACCOUNTING", "Accounting"],
-  ["ENGINEERING", "Engineering"],
+  ["OFFICERS", "Officers"],
   ["OPERATIONS", "Operations"],
-  ["FIELD", "Field Operations"],
   ["PRODUCTION", "Production"],
   ["RND", "R&D"],
-  ["WAREHOUSE", "Warehouse/Inventory"],
   ["MAINTENANCE", "Maintenance"],
   ["LOGISTICS", "Logistics"],
   ["SECURITY", "Security"],
   ["IT", "IT"],
-  ["OFFICERS", "Officers"],
 ] as const;
-
-/** [departmentCode, title, isManagerial] */
-export const POSITIONS: Array<[string, string, boolean]> = [
-  ["ADMIN", "Admin Head", true],
-  ["ADMIN", "HR and Payroll Officer", false],
-  ["ADMIN", "Tech'l Sales Exec", false],
-  ["ADMIN", "Corp Sec", true],
-  ["ACCOUNTING", "Bookkeeper", false],
-  ["ENGINEERING", "Project Engineer", false],
-  ["ENGINEERING", "Estimator", false],
-  ["OPERATIONS", "Dept Head", true],
-  ["OPERATIONS", "Tech'l Head", true],
-  ["OPERATIONS", "Supervisor", true],
-  ["OPERATIONS", "Leadman", false],
-  ["OPERATIONS", "Applicator", false],
-  ["OPERATIONS", "Paint Applicator", false],
-  ["FIELD", "Applicator", false],
-  ["PRODUCTION", "Supervisor", true],
-  ["PRODUCTION", "Staff", false],
-  ["RND", "Prod'n Head", true],
-  ["WAREHOUSE", "Warehouse Staff", false],
-  ["MAINTENANCE", "Supervisor", true],
-  ["LOGISTICS", "Driver", false],
-  ["SECURITY", "Guard", false],
-  ["IT", "IT Administrator", false],
-  ["OFFICERS", "President", true],
-  ["OFFICERS", "Vice President", true],
-  ["OFFICERS", "Treasurer", true],
-];
 
 type HolidayType = "REGULAR" | "SPECIAL_NON_WORKING" | "SPECIAL_WORKING";
 /**

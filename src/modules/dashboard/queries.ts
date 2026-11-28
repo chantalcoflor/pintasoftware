@@ -177,9 +177,12 @@ export async function getAdminKpis() {
   const late = await db.timesheet.count({ where: { date: todayDate, minutesLate: { gt: 0 } } });
   const present = presentRows.length;
   const absent = Math.max(0, scheduledCount - present - onLeave);
+  const onHold = await db.employee.count({ where: { deletedAt: null, status: "ON_HOLD" } });
   return {
     regular,
     probationary,
+    onHold,
+    headcount: scheduledCount,
     pendingLeaves,
     probationDue,
     attendance: { present, late, absent, onLeave },

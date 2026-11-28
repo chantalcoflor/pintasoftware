@@ -1,4 +1,4 @@
-import { CalendarClock, Users, Wallet } from "lucide-react";
+import { ArrowRight, CalendarClock, ShieldAlert, UserPlus, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/common/status-badge";
@@ -14,12 +14,13 @@ import {
 import { requireUser } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { diffDays, formatManila, toManilaYmd } from "@/lib/dates";
-import { AnnouncementComposerCard } from "@/modules/announcements/components/announcement-composer-card";
 import { AnnouncementFeed } from "@/modules/announcements/components/announcement-feed";
-import { CalendarWidget } from "@/modules/calendar/components/calendar-widget";
+import { PostAnnouncementButton } from "@/modules/announcements/components/post-announcement-button";
+import { CompanyCalendar } from "@/modules/calendar/components/company-calendar";
 import { HeadcountChart } from "@/modules/dashboard/components/headcount-chart";
 import { DashboardHeader } from "@/modules/dashboard/components/page-header";
 import { PendingLeavesTable } from "@/modules/dashboard/components/pending-leaves";
+import { TaskList } from "@/modules/dashboard/components/task-list";
 import {
   CelebrationsCard,
   EmptyState,
@@ -33,10 +34,21 @@ import {
   getTurnoverThisYear,
 } from "@/modules/dashboard/queries";
 
+function CardLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1 text-sm font-medium text-orange-700 underline-offset-4 hover:underline dark:text-orange-400"
+    >
+      {children} <ArrowRight className="size-3.5" />
+    </Link>
+  );
+}
+
 export default async function AdminHome() {
-  const { user } = await requireUser({ path: "/admin" });
+  const { user } = await requireUser({ permission: "hr.manage", path: "/admin" });
   const today = toManilaYmd();
-  const [kpis, leaves, headcount, turnover, probation] = await Promise.all([
+  const [kpis, leaves, headcount, turnover, probation, tasks] = await Promise.all([
     getAdminKpis(),
     getPendingLeaves(),
     getHeadcountByDepartment(),
@@ -44,7 +56,7 @@ export default async function AdminHome() {
     db.employee.findMany({
       where: { deletedAt: null, status: "PROBATIONARY" },
       orderBy: { probationEndDate: "asc" },
-      take: 5,
+      take: 4,
       select: {
         id: true,
         firstName: true,
@@ -53,19 +65,28 @@ export default async function AdminHome() {
         position: { select: { title: true } },
       },
     }),
+    db.activity.findMany({
+      where: { type: "TASK", roleKey: "ADMIN", doneAt: null },
+      orderBy: { createdAt: "asc" },
+      take: 20,
+    }),
   ]);
   const { cutoff, status } = kpis.payday;
   const a = kpis.attendance;
+  const steps = ["OPEN", "COMPUTED", "APPROVED", "PAID"];
 
   return (
     <div className="space-y-6">
       <DashboardHeader
         name={user.name}
-        subtitle="HR, payroll and accounting at a glance."
+        subtitle="HR, payroll and the company calendar at a glance."
         actions={
-          <Button variant="outline" render={<Link href="/admin/hr/employees/new" />}>
-            <Users data-icon="inline-start" /> Add employee
-          </Button>
+          <>
+            <PostAnnouncementButton user={user} />
+            <Button render={<Link href="/admin/hr/employees/new" />}>
+              <UserPlus data-icon="inline-start" /> Add employee
+            </Button>
+          </>
         }
       />
 
@@ -75,8 +96,8 @@ export default async function AdminHome() {
       >
         <KpiCard
           label="Headcount"
-          value={kpis.regular + kpis.probationary}
-          hint={`${kpis.regular} regular · ${kpis.probationary} probationary`}
+          value={kpis.headcount}
+          hint={`${kpis.regular} regular · ${kpis.probationary} probationary${kpis.onHold ? ` · ${kpis.onHold} on hold` : ""}`}
           href="/admin/hr/employees"
         />
         <KpiCard
@@ -84,7 +105,7 @@ export default async function AdminHome() {
           value={kpis.pendingLeaves}
           tone={kpis.pendingLeaves ? "warning" : "default"}
           hint="Waiting for your decision"
-          href="#pending-leave"
+          href="#approvals"
         />
         <KpiCard
           label="Probation due ≤ 30 days"
@@ -96,11 +117,7 @@ export default async function AdminHome() {
         <KpiCard
           label="Next pay date"
           value={formatManila(cutoff.payDate, "MMM d")}
-          hint={
-            <>
-              Cut-off {cutoff.period} · <StatusBadge status={status} className="ml-0.5" />
-            </>
-          }
+          hint={`Cut-off ${cutoff.period} · ${status.toLowerCase()}`}
           href="/admin/payroll"
         />
         <KpiCard
@@ -111,37 +128,75 @@ export default async function AdminHome() {
         />
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Card id="pending-leave" className="xl:col-span-2">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <Card className="min-w-0">
           <CardHeader>
-            <CardTitle>Pending leave requests</CardTitle>
+            <CardTitle>Company calendar</CardTitle>
             <CardDescription>
-              Approve or deny here. Click a row to see the employee&apos;s history and who else is
-              off.
+              You can add and edit events for every department. Holidays, paydays, approved leave
+              and jobs appear automatically.
             </CardDescription>
             <CardAction>
-              <Link
-                href="/admin/leave"
-                className="text-sm font-medium text-orange-700 underline-offset-4 hover:underline dark:text-orange-400"
-              >
-                All leave
-              </Link>
+              <CardLink href="/calendar">Full calendar</CardLink>
             </CardAction>
           </CardHeader>
           <CardContent>
-            <PendingLeavesTable leaves={leaves} />
+            <CompanyCalendar user={user} compact />
           </CardContent>
         </Card>
 
         <div className="space-y-6">
+          {tasks.length ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>To do</CardTitle>
+                <CardDescription>
+                  {tasks.length} open item{tasks.length === 1 ? "" : "s"} from setup and data checks
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="max-h-[320px] overflow-y-auto">
+                <TaskList
+                  tasks={tasks.map((t) => ({
+                    id: t.id,
+                    title: t.title,
+                    body: t.body,
+                    href:
+                      t.entity === "Employee" && t.entityId !== "all"
+                        ? `/admin/hr/employees/${t.entityId}`
+                        : t.entity === "Employee"
+                          ? "/admin/hr/employees"
+                          : null,
+                  }))}
+                />
+              </CardContent>
+            </Card>
+          ) : null}
+          <Card id="approvals">
+            <CardHeader>
+              <CardTitle>Needs your approval</CardTitle>
+              <CardDescription>
+                {leaves.length
+                  ? `${leaves.length} leave request${leaves.length === 1 ? "" : "s"}`
+                  : "Nothing waiting"}
+              </CardDescription>
+              <CardAction>
+                <CardLink href="/admin/leave">All leave</CardLink>
+              </CardAction>
+            </CardHeader>
+            <CardContent className="max-h-[420px] overflow-y-auto">
+              <PendingLeavesTable leaves={leaves} compact />
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Wallet className="size-4" /> Payroll
+                <Wallet className="size-4" /> Payroll · {cutoff.code}
               </CardTitle>
               <CardDescription>
-                {cutoff.code} · {formatManila(cutoff.start, "MMM d")} –{" "}
-                {formatManila(cutoff.end, "MMM d")}
+                {formatManila(cutoff.start, "MMM d")} – {formatManila(cutoff.end, "MMM d")} · pay{" "}
+                {formatManila(cutoff.payDate, "EEE, MMM d")} ({diffDays(today, cutoff.payDate)}{" "}
+                days)
               </CardDescription>
               <CardAction>
                 <StatusBadge status={status} />
@@ -149,8 +204,8 @@ export default async function AdminHome() {
             </CardHeader>
             <CardContent className="space-y-4">
               <ol className="grid grid-cols-4 gap-1 text-center text-[11px]">
-                {["OPEN", "COMPUTED", "APPROVED", "PAID"].map((s, i, all) => {
-                  const done = all.indexOf(status) >= i;
+                {steps.map((s, i) => {
+                  const done = steps.indexOf(status) >= i;
                   return (
                     <li key={s} className="space-y-1">
                       <div className={`h-1.5 rounded-full ${done ? "bg-primary" : "bg-muted"}`} />
@@ -161,11 +216,11 @@ export default async function AdminHome() {
                   );
                 })}
               </ol>
-              <p className="text-sm text-muted-foreground">
-                Pay date {formatManila(cutoff.payDate, "EEE, MMM d")} (
-                {diffDays(today, cutoff.payDate)} days).
-              </p>
-              <Button className="w-full" render={<Link href="/admin/payroll" />}>
+              <Button
+                className="w-full"
+                variant="secondary"
+                render={<Link href="/admin/payroll" />}
+              >
                 Go to payroll run
               </Button>
             </CardContent>
@@ -176,36 +231,42 @@ export default async function AdminHome() {
               <CardTitle className="flex items-center gap-2">
                 <CalendarClock className="size-4" /> Probation
               </CardTitle>
-              <CardDescription>
-                Probation can&apos;t exceed six months (Labor Code Art. 296).
-              </CardDescription>
+              <CardAction>
+                <CardLink href="/admin/hr/employees?tab=probationary">All</CardLink>
+              </CardAction>
             </CardHeader>
             <CardContent>
               {probation.length === 0 ? (
                 <EmptyState title="No probationary employees" />
               ) : (
-                <ul className="space-y-2 text-sm">
+                <ul className="space-y-2.5 text-sm">
                   {probation.map((p) => {
                     const end = p.probationEndDate?.toISOString().slice(0, 10);
                     const left = end ? diffDays(today, end) : null;
                     return (
                       <li key={p.id} className="flex items-center justify-between gap-2">
-                        <Link href={`/admin/hr/employees/${p.id}`} className="hover:underline">
-                          {p.firstName} {p.lastName}
-                          <span className="text-muted-foreground">
-                            {" "}
-                            · {p.position?.title ?? "—"}
+                        <Link
+                          href={`/admin/hr/employees/${p.id}?tab=evaluations`}
+                          className="min-w-0 hover:underline"
+                        >
+                          <span className="block truncate">
+                            {p.firstName} {p.lastName}
+                          </span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {p.position?.title ?? "—"}
                           </span>
                         </Link>
-                        <span
-                          className={`text-xs font-medium ${left !== null && left < 0 ? "text-danger" : left !== null && left <= 30 ? "text-warning" : "text-muted-foreground"}`}
-                        >
-                          {left === null
-                            ? "—"
-                            : left < 0
-                              ? "Overdue: regular by law"
-                              : `${left} days left`}
-                        </span>
+                        {left !== null && left < 0 ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-danger">
+                            <ShieldAlert className="size-3.5" /> Regular by law
+                          </span>
+                        ) : (
+                          <span
+                            className={`shrink-0 text-xs font-medium ${left !== null && left <= 30 ? "text-warning" : "text-muted-foreground"}`}
+                          >
+                            {left === null ? "—" : `${left} days left`}
+                          </span>
+                        )}
                       </li>
                     );
                   })}
@@ -216,31 +277,25 @@ export default async function AdminHome() {
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="space-y-6 xl:col-span-2">
-          <AnnouncementComposerCard user={user} />
-          <AnnouncementFeed user={user} />
-        </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <AnnouncementFeed user={user} />
         <div className="space-y-6">
-          <CalendarWidget user={user} />
+          <CelebrationsCard />
           <LeaveBalancesCard employeeId={user.employeeId} />
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Headcount by department</CardTitle>
-            <CardDescription>
-              Turnover this year: {turnover.ratePct}% ({turnover.separated} separated)
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <HeadcountChart data={headcount} />
-          </CardContent>
-        </Card>
-        <CelebrationsCard />
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Headcount by department</CardTitle>
+          <CardDescription>
+            Turnover this year: {turnover.ratePct}% ({turnover.separated} separated)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <HeadcountChart data={headcount} />
+        </CardContent>
+      </Card>
     </div>
   );
 }

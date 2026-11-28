@@ -35,6 +35,8 @@ export interface CalendarViewProps {
   defaultDepartmentId: string | null;
   roles: { key: string; label: string }[];
   people: { id: string; name: string }[];
+  /** Dashboard mode: no subscribe button, tighter filters. */
+  compact?: boolean;
 }
 
 function toFcEvent(i: CalendarItem): EventInput {
@@ -129,6 +131,7 @@ export function CalendarView(props: CalendarViewProps) {
       <div className="flex flex-wrap items-center gap-2">
         {props.canEdit ? (
           <Button
+            size={props.compact ? "sm" : "default"}
             onClick={() => {
               const now = new Date();
               const start = new Date(Math.ceil(now.getTime() / 3_600_000) * 3_600_000);
@@ -143,69 +146,65 @@ export function CalendarView(props: CalendarViewProps) {
             <Plus data-icon="inline-start" /> New event
           </Button>
         ) : null}
-        <SubscribeDialog />
+        <select
+          aria-label="Filter by department"
+          value={depts.size === 1 ? [...depts][0] : ""}
+          onChange={(e) =>
+            applyFilters({ depts: e.target.value ? new Set([e.target.value]) : new Set() })
+          }
+          className="h-9 rounded-lg border bg-card px-2.5 text-sm"
+        >
+          <option value="">All departments</option>
+          {props.departments.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </select>
+        {props.compact ? null : <SubscribeDialog />}
       </div>
 
-      <div className="space-y-2" aria-label="Filters">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by event type">
-          {typeChips.map((t) => {
-            const on = types.has(t);
-            return (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={on}
-                onClick={() => applyFilters({ types: toggled(types, t) })}
-                className={cn(
-                  "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors pointer-coarse:min-h-11",
-                  on
-                    ? "border-secondary bg-secondary text-secondary-foreground"
-                    : "bg-card hover:bg-muted",
-                )}
-              >
-                <span
-                  aria-hidden
-                  className="size-2 rounded-full"
-                  style={{ background: EVENT_TYPE_META[t].color }}
-                />
-                {EVENT_TYPE_META[t].label}
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by department">
-          {props.departments.map((d) => {
-            const on = depts.has(d.id);
-            return (
-              <button
-                key={d.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => applyFilters({ depts: toggled(depts, d.id) })}
-                className={cn(
-                  "min-h-8 rounded-full border px-3 text-xs transition-colors pointer-coarse:min-h-11",
-                  on
-                    ? "border-accent-foreground/30 bg-accent text-accent-foreground"
-                    : "bg-card text-muted-foreground hover:bg-muted",
-                )}
-              >
-                {d.name}
-              </button>
-            );
-          })}
-          {types.size || depts.size ? (
+      <div
+        className="flex flex-wrap items-center gap-1.5"
+        role="group"
+        aria-label="Filter by event type"
+      >
+        {typeChips.map((t) => {
+          const on = types.has(t);
+          return (
             <button
+              key={t}
               type="button"
-              className="min-h-8 px-2 text-xs font-medium text-orange-700 underline-offset-4 hover:underline dark:text-orange-400"
-              onClick={() => applyFilters({ types: new Set(), depts: new Set() })}
+              aria-pressed={on}
+              onClick={() => applyFilters({ types: toggled(types, t) })}
+              className={cn(
+                "inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors pointer-coarse:min-h-11",
+                on
+                  ? "border-secondary bg-secondary text-secondary-foreground"
+                  : "bg-card hover:bg-muted",
+              )}
             >
-              Clear filters
+              <span
+                aria-hidden
+                className="size-2 rounded-full"
+                style={{ background: EVENT_TYPE_META[t].color }}
+              />
+              {EVENT_TYPE_META[t].label}
             </button>
-          ) : null}
-        </div>
+          );
+        })}
+        {types.size || depts.size ? (
+          <button
+            type="button"
+            className="min-h-7 px-2 text-xs font-medium text-orange-700 underline-offset-4 hover:underline dark:text-orange-400"
+            onClick={() => applyFilters({ types: new Set(), depts: new Set() })}
+          >
+            Clear filters
+          </button>
+        ) : null}
       </div>
 
-      <div className="rounded-xl border bg-card p-2 sm:p-4">
+      <div className={cn("rounded-xl border bg-card", props.compact ? "p-2 sm:p-3" : "p-2 sm:p-4")}>
         <FullCalendar
           ref={ref}
           plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}

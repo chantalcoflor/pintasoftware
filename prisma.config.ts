@@ -13,5 +13,8 @@ export default defineConfig({
   },
   datasource: {
     url: env("DATABASE_URL"),
+    // Optional dedicated shadow DB for `migrate dev` (local prisma dev: a database created
+    // from template0 on the same server). Unset in production.
+    ...(process.env.SHADOW_DATABASE_URL ? { shadowDatabaseUrl: env("SHADOW_DATABASE_URL") } : {}),
   },
 });

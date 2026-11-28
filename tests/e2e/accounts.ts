@@ -31,3 +31,6 @@ export const LOCKOUT_ACCOUNT = {
   login: "e2e-lockout",
   password: "Pinta-Lock-2026!",
 } as const;
+
+/** Reason text of the throwaway leave the suite creates and removes. */
+export const E2E_LEAVE_REASON = "E2E test leave (auto-removed)";

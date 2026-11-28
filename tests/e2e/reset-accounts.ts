@@ -8,7 +8,7 @@ import { config } from "dotenv";
 
 import { PrismaClient } from "../../src/generated/prisma/client";
 
-import { E2E_ACCOUNTS, LOCKOUT_ACCOUNT } from "./accounts";
+import { E2E_ACCOUNTS, E2E_LEAVE_REASON, LOCKOUT_ACCOUNT } from "./accounts";
 
 async function resetAccounts() {
   config({ path: [".env.local", ".env"], quiet: true });
@@ -49,12 +49,13 @@ async function resetAccounts() {
       },
     });
     await db.rateLimitBucket.deleteMany({});
-    // A fresh pending leave for the dashboard approval test (demo employee 202652).
-    const emp = await db.employee.findUnique({ where: { employeeNo: "202652" } });
+    // A fresh pending leave for the dashboard approval test, on the applicator test login's
+    // employee (SUGANOB, 202437). The teardown deletes it again.
+    const emp = await db.employee.findUnique({ where: { employeeNo: "202437" } });
     const sil = await db.leaveType.findUnique({ where: { code: "SIL" } });
     if (emp && sil) {
       const start = new Date(Date.now() + 8 * 3600_000 + 2 * 86_400_000).toISOString().slice(0, 10);
-      await db.leaveRequest.deleteMany({ where: { employeeId: emp.id, reason: "E2E leave" } });
+      await db.leaveRequest.deleteMany({ where: { employeeId: emp.id, reason: E2E_LEAVE_REASON } });
       await db.leaveRequest.create({
         data: {
           employeeId: emp.id,
@@ -62,7 +63,7 @@ async function resetAccounts() {
           startDate: new Date(`${start}T00:00:00Z`),
           endDate: new Date(`${start}T00:00:00Z`),
           days: 1,
-          reason: "E2E leave",
+          reason: E2E_LEAVE_REASON,
           status: "PENDING",
         },
       });

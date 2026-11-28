@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, LogOut, UserRound } from "lucide-react";
+import { Bell, KeyRound, LogOut, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -49,6 +49,9 @@ export function UserMenu({ name, role, email }: { name: string; role: string; em
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => router.push("/me/profile")}>
           <UserRound /> My profile
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push("/notifications")}>
+          <Bell /> Notifications
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.push("/change-password")}>
           <KeyRound /> Change password

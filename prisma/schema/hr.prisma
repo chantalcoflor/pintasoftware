@@ -61,6 +61,8 @@ model Employee {
   scheduleId           String?
   status               EmploymentStatus @default(PROBATIONARY)
   dateHired            DateTime         @db.Date
+  /// True when dateHired is a placeholder (e.g. Jan 1 of the year in the employee no.)
+  dateHiredEstimated   Boolean          @default(false)
   probationEndDate     DateTime?        @db.Date
   regularizationDate   DateTime?        @db.Date
   separationDate       DateTime?        @db.Date

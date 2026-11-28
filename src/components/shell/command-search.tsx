@@ -97,14 +97,14 @@ export function CommandSearch({ groups, homePath }: { groups: NavGroup[]; homePa
             </CommandGroup>
           ))}
           {groups.map((g) => (
-            <CommandGroup key={g.label} heading={`Pages · ${g.label}`}>
+            <CommandGroup key={g.label} heading={g.label ? `Pages · ${g.label}` : "Pages"}>
               {g.items.map((i) => {
                 const Icon = NAV_ICONS[i.icon] ?? NAV_ICONS.House!;
                 const href = i.href === "/home" ? homePath : i.href;
                 return (
                   <CommandItem
                     key={`${g.label}-${i.href}`}
-                    value={`${g.label} ${i.title}`}
+                    value={`${g.label} ${i.title} ${i.href}`}
                     onSelect={() => go(href)}
                   >
                     <Icon />

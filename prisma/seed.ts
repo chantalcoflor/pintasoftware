@@ -4,9 +4,6 @@
  *
  *   npm run db:seed
  */
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-
 import { PrismaPg } from "@prisma/adapter-pg";
 import argon2 from "argon2";
 import { config } from "dotenv";
@@ -15,8 +12,8 @@ import { PERMISSIONS, ROLE_PERMISSIONS } from "../src/config/permissions";
 import { ROLES } from "../src/config/roles";
 import { PrismaClient } from "../src/generated/prisma/client";
 
-import { CHART_OF_ACCOUNTS, DEPARTMENTS, HOLIDAYS, LEAVE_TYPES, POSITIONS } from "./seed/reference";
-import { seedDemo } from "./seed/demo";
+import { readEmployeeFile, seedCppmiEmployees } from "./seed/cppmi";
+import { CHART_OF_ACCOUNTS, DEPARTMENTS, HOLIDAYS, LEAVE_TYPES } from "./seed/reference";
 import {
   NIGHT_DIFF_BPS,
   PAGIBIG_2026,
@@ -43,68 +40,40 @@ const date = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
 const hash = (pw: string) =>
   argon2.hash(pw, { type: argon2.argon2id, memoryCost: 19_456, timeCost: 2, parallelism: 1 });
 
-/** Development seed accounts (docs/pinta/PRODUCT.md). Change the domain before go-live. */
+/**
+ * Development logins (docs/pinta/PRODUCT.md), linked to real CPPMI employees.
+ * IT_ADMIN is a non-employee account: CPPMI has no IT employee yet.
+ * Change the domain to CPPMI's real one before go-live.
+ */
 const SEED_USERS = [
   {
     roleKey: "ADMIN",
     email: "admin@pinta.cppmi.local",
     username: "admin",
     password: "Pinta-Admin-2026!",
-    employee: {
-      employeeNo: "201607",
-      lastName: "Sample",
-      firstName: "Admin",
-      dept: "ADMIN",
-      position: "Admin Head",
-      basis: "MONTHLY" as const,
-      monthly: 3_000_000,
-    },
+    employeeNo: "201607",
   },
   {
     roleKey: "ENGINEERING",
     email: "engineering@pinta.cppmi.local",
     username: "engineering",
     password: "Pinta-Eng-2026!",
-    employee: {
-      employeeNo: "201404",
-      lastName: "Sample",
-      firstName: "Engineer",
-      dept: "OPERATIONS",
-      position: "Tech'l Head",
-      basis: "MONTHLY" as const,
-      monthly: 2_180_000,
-    },
+    employeeNo: "201404",
   },
   {
     roleKey: "IT_ADMIN",
     email: "it@pinta.cppmi.local",
     username: "itadmin",
     password: "Pinta-IT-2026!",
-    employee: {
-      employeeNo: "202601",
-      lastName: "Sample",
-      firstName: "IT",
-      dept: "IT",
-      position: "IT Administrator",
-      basis: "MONTHLY" as const,
-      monthly: 2_500_000,
-    },
+    employeeNo: null,
+    name: "IT Administrator",
   },
   {
     roleKey: "APPLICATOR",
     email: "applicator@pinta.cppmi.local",
     username: "202437",
     password: "Pinta-App-2026!",
-    employee: {
-      employeeNo: "202437",
-      lastName: "Santos",
-      firstName: "Mario",
-      dept: "OPERATIONS",
-      position: "Applicator",
-      basis: "HOURLY" as const,
-      hourly: 7_000,
-      field: true,
-    },
+    employeeNo: "202437",
   },
 ] as const;
 
@@ -153,16 +122,6 @@ async function seedOrg() {
     });
     depts.set(code, d.id);
   }
-  const positions = new Map<string, string>();
-  for (const [deptCode, title, isManagerial] of POSITIONS) {
-    const departmentId = depts.get(deptCode)!;
-    const p = await db.position.upsert({
-      where: { departmentId_title: { departmentId, title } },
-      create: { departmentId, title, isManagerial },
-      update: { isManagerial },
-    });
-    positions.set(`${deptCode}:${title}`, p.id);
-  }
   const schedule = await db.workSchedule.upsert({
     where: { name: "Regular Mon-Sat 7:00-16:00" },
     create: {
@@ -184,7 +143,7 @@ async function seedOrg() {
       update: { type, proclamation },
     });
   }
-  return { depts, positions, scheduleId: schedule.id };
+  return { depts, scheduleId: schedule.id };
 }
 
 async function seedRates() {
@@ -314,62 +273,41 @@ async function seedAccounts() {
   }
 }
 
-async function seedUsers(org: Awaited<ReturnType<typeof seedOrg>>) {
-  const privateFile = join(import.meta.dirname, "seed-data", "private", "cppmi-employees.json");
-  if (existsSync(privateFile)) {
-    console.info(
-      "Found prisma/seed-data/private/cppmi-employees.json — real employees are loaded by the Stage 7B seed.",
-    );
+async function seedEmployeesAndUsers(scheduleId: string) {
+  if ((await db.employee.count()) === 0) {
+    const r = await seedCppmiEmployees(db, scheduleId);
+    console.info(`Loaded ${r.total} CPPMI employees (${r.onHold} on hold for [CONFIRM]).`);
+  } else {
+    console.info("Employees already loaded; skipping (reset the database to reload).");
   }
-  const year = 2026;
-  const leaveTypes = await db.leaveType.findMany({ where: { code: { in: ["SIL", "BDAY"] } } });
   for (const u of SEED_USERS) {
-    const e = u.employee;
-    const departmentId = org.depts.get(e.dept)!;
-    const positionId = org.positions.get(`${e.dept}:${e.position}`) ?? null;
-    const employee = await db.employee.upsert({
-      where: { employeeNo: e.employeeNo },
-      create: {
-        employeeNo: e.employeeNo,
-        lastName: e.lastName,
-        firstName: e.firstName,
-        departmentId,
-        positionId,
-        scheduleId: org.scheduleId,
-        status: "REGULAR",
-        dateHired: date(`${e.employeeNo.slice(0, 4)}-01-15`),
-        regularizationDate: date(`${e.employeeNo.slice(0, 4)}-07-14`),
-        payBasis: e.basis,
-        basicMonthlyCentavos: "monthly" in e ? e.monthly : null,
-        hourlyRateCentavos: "hourly" in e ? e.hourly : null,
-        isApplicatorField: "field" in e ? e.field : false,
-      },
-      update: {},
-    });
-    for (const lt of leaveTypes) {
-      await db.leaveBalance.upsert({
-        where: {
-          employeeId_leaveTypeId_year: { employeeId: employee.id, leaveTypeId: lt.id, year },
-        },
-        create: {
-          employeeId: employee.id,
-          leaveTypeId: lt.id,
-          year,
-          entitled: lt.defaultDaysPerYear,
-        },
-        update: {},
-      });
-    }
+    const employee = u.employeeNo
+      ? await db.employee.findUnique({ where: { employeeNo: u.employeeNo } })
+      : null;
+    if (u.employeeNo && !employee)
+      throw new Error(
+        `Login ${u.username} should link to employee ${u.employeeNo}, which isn't in cppmi-employees.json.`,
+      );
+    const name = employee
+      ? `${employee.firstName} ${employee.lastName}`
+      : "name" in u
+        ? u.name
+        : u.username;
     const existing = await db.user.findUnique({ where: { email: u.email } });
-    if (!existing) {
+    if (existing) {
+      await db.user.update({
+        where: { id: existing.id },
+        data: { employeeId: employee?.id ?? null, name, roleKey: u.roleKey },
+      });
+    } else {
       await db.user.create({
         data: {
           email: u.email,
           username: u.username,
-          name: `${e.firstName} ${e.lastName}`,
+          name,
           passwordHash: await hash(u.password),
           roleKey: u.roleKey,
-          employeeId: employee.id,
+          employeeId: employee?.id ?? null,
           mustChangePassword: true,
         },
       });
@@ -400,6 +338,8 @@ async function seedSettings() {
 }
 
 async function main() {
+  // Refuse to run without CPPMI's real employee file; never invent people.
+  readEmployeeFile();
   console.info("Seeding Pinta…");
   await seedAuth();
   const org = await seedOrg();
@@ -407,25 +347,22 @@ async function main() {
   await seedLeaveTypes();
   await seedAccounts();
   await seedSettings();
-  await seedUsers(org);
-  if (process.env.SEED_DEMO !== "0" && process.env.NODE_ENV !== "production") {
-    await seedDemo(db, org.scheduleId);
-    console.info("Loaded demo data (fictional employees and leave). Set SEED_DEMO=0 to skip.");
-  }
+  await seedEmployeesAndUsers(org.scheduleId);
   console.info("\nDevelopment logins (each must set a new password at first sign-in):");
   console.table(
     SEED_USERS.map((u) => ({
       role: u.roleKey,
       login: `${u.email} / ${u.username}`,
       password: u.password,
+      employee: u.employeeNo ?? "(no 201 record)",
       home: ROLES[u.roleKey].home,
     })),
   );
 }
 
 main()
-  .catch((e) => {
-    console.error(e);
+  .catch((e: unknown) => {
+    console.error(e instanceof Error ? e.message : e);
     process.exitCode = 1;
   })
   .finally(() => db.$disconnect());

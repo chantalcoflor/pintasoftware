@@ -108,6 +108,9 @@ model PayProfile {
   payBasis                  PayBasis
   hourlyRateCentavos        Int?
   monthlySalaryCentavos     Int?
+  /// Exact hourly rate in pesos when CPPMI uses sub-centavo rates (e.g. 109.195/h, or the typed
+  /// OT/leave rate of monthly staff). Each computed line is still rounded half-up to the centavo.
+  hourlyRateExact           Decimal?  @db.Decimal(12, 4)
   /// Override for the cut-off A rate when it differed (mid-month change)
   rateNote                  String?
   payMethod                 PayMethod @default(CASH)

@@ -52,6 +52,8 @@ export interface AnnouncementComposerProps {
   /** Go to the announcement after saving (full page) instead of resetting (inline) */
   redirectOnSave?: boolean;
   compact?: boolean;
+  /** Called after a successful save (e.g. to close a dialog). */
+  onSaved?: () => void;
 }
 
 const AUDIENCE_LABEL: Record<AudienceKind, string> = {
@@ -75,6 +77,7 @@ export function AnnouncementComposer({
   initial,
   redirectOnSave = false,
   compact = false,
+  onSaved,
 }: AnnouncementComposerProps) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -99,6 +102,7 @@ export function AnnouncementComposer({
           setToWebsite(false);
           router.refresh();
         }
+        onSaved?.();
       }
       return result;
     },

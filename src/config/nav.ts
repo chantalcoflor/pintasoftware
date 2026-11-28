@@ -13,52 +13,44 @@ export interface NavItem {
 }
 
 export interface NavGroup {
+  /** Empty label = the unlabelled top group */
   label: string;
   items: NavItem[];
+  /** Roles for which this is a main group (shown open). Others see it collapsed. */
+  primaryFor?: string[];
 }
 
 export const NAV: NavGroup[] = [
   {
-    label: "General",
+    label: "",
     items: [
       { title: "Home", href: "/home", icon: "House" },
       { title: "Calendar", href: "/calendar", icon: "CalendarDays" },
       { title: "Announcements", href: "/announcements", icon: "Megaphone" },
-      { title: "Notifications", href: "/notifications", icon: "Bell" },
     ],
   },
   {
-    label: "Me",
+    label: "My work",
+    primaryFor: ["APPLICATOR"],
     items: [
-      {
-        title: "My attendance",
-        href: "/me/attendance",
-        icon: "Clock",
-        permission: "me.attendance",
-      },
-      { title: "My leave", href: "/me/leave", icon: "Plane", permission: "me.leave" },
-      {
-        title: "My payslips",
-        href: "/me/payslips",
-        icon: "ReceiptText",
-        permission: "me.payslips",
-      },
+      { title: "Attendance", href: "/me/attendance", icon: "Clock", permission: "me.attendance" },
+      { title: "Leave", href: "/me/leave", icon: "Plane", permission: "me.leave" },
+      { title: "Payslips", href: "/me/payslips", icon: "ReceiptText", permission: "me.payslips" },
       { title: "My jobs", href: "/me/jobs", icon: "HardHat", permission: "me.jobs" },
-      { title: "My profile", href: "/me/profile", icon: "UserRound" },
     ],
   },
   {
     label: "HR and payroll",
+    primaryFor: ["ADMIN"],
     items: [
-      { title: "Admin home", href: "/admin", icon: "LayoutDashboard", permission: "hr.view" },
       { title: "Employees", href: "/admin/hr/employees", icon: "Users", permission: "hr.view" },
+      { title: "Leave", href: "/admin/leave", icon: "Plane", permission: "leave.approve" },
       {
         title: "Attendance",
         href: "/admin/attendance",
         icon: "Fingerprint",
         permission: "attendance.manage",
       },
-      { title: "Leave", href: "/admin/leave", icon: "Plane", permission: "leave.approve" },
       { title: "Payroll", href: "/admin/payroll", icon: "Wallet", permission: "payroll.view" },
       {
         title: "Accounting",
@@ -69,16 +61,17 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    label: "Engineering",
+    label: "Sales and inquiries",
+    primaryFor: ["ENGINEERING"],
     items: [
-      {
-        title: "Engineering home",
-        href: "/engineering",
-        icon: "LayoutDashboard",
-        permission: "crm.view",
-      },
       { title: "Inbox", href: "/engineering/inbox", icon: "Inbox", permission: "inbox.view" },
       { title: "Leads", href: "/engineering/leads", icon: "Target", permission: "crm.view" },
+      {
+        title: "Quotations",
+        href: "/engineering/quotations",
+        icon: "FileText",
+        permission: "crm.view",
+      },
       {
         title: "Customers",
         href: "/engineering/customers",
@@ -86,11 +79,17 @@ export const NAV: NavGroup[] = [
         permission: "crm.view",
       },
       {
-        title: "Quotations",
-        href: "/engineering/quotations",
-        icon: "FileText",
+        title: "Website orders",
+        href: "/engineering/orders",
+        icon: "ShoppingCart",
         permission: "crm.view",
       },
+    ],
+  },
+  {
+    label: "Operations",
+    primaryFor: ["ENGINEERING"],
+    items: [
       {
         title: "Inspections",
         href: "/engineering/inspections",
@@ -110,18 +109,13 @@ export const NAV: NavGroup[] = [
         icon: "Boxes",
         permission: "inventory.view",
       },
-      {
-        title: "Website orders",
-        href: "/engineering/orders",
-        icon: "ShoppingCart",
-        permission: "crm.view",
-      },
+      { title: "Field crew", href: "/engineering/crew", icon: "Users", permission: "hr.crewList" },
     ],
   },
   {
     label: "IT",
+    primaryFor: ["IT_ADMIN"],
     items: [
-      { title: "IT home", href: "/it", icon: "LayoutDashboard", permission: "it.users" },
       { title: "Users", href: "/it/users", icon: "UserCog", permission: "it.users" },
       { title: "Roles", href: "/it/roles", icon: "ShieldCheck", permission: "it.roles" },
       {
@@ -135,7 +129,26 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    label: "My leave and pay",
+    items: [
+      {
+        title: "My attendance",
+        href: "/me/attendance",
+        icon: "Clock",
+        permission: "me.attendance",
+      },
+      { title: "My leave", href: "/me/leave", icon: "Plane", permission: "me.leave" },
+      {
+        title: "My payslips",
+        href: "/me/payslips",
+        icon: "ReceiptText",
+        permission: "me.payslips",
+      },
+    ],
+  },
+  {
     label: "Insights",
+    primaryFor: ["ADMIN", "ENGINEERING"],
     items: [
       { title: "Reports", href: "/reports", icon: "ChartColumn", permission: "reports.view" },
     ],
@@ -147,7 +160,14 @@ export const NAV: NavGroup[] = [
  * still check their own, narrower permissions.
  */
 export const AREA_PERMISSIONS = {
-  admin: ["hr.manage", "payroll.view", "accounting.view", "attendance.manage", "leave.approve"],
+  admin: [
+    "hr.view",
+    "hr.manage",
+    "payroll.view",
+    "accounting.view",
+    "attendance.manage",
+    "leave.approve",
+  ],
   engineering: ["crm.view", "inbox.view", "ops.view", "production.view", "inventory.view"],
   it: ["it.users", "it.roles", "it.integrations", "it.settings"],
   reports: ["reports.view"],
