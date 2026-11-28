@@ -16,8 +16,8 @@ previous one.
 | ----- | --------------------------------------------------- | ------- |
 | 0     | Master context: agent rules, product brief          | ✅ Done |
 | 1     | Scaffold, tooling, design system, `/styleguide`     | ✅ Done |
-| 2     | Database schema (all modules)                       | ⏳ Next |
-| 3     | Login, roles, permissions, seed accounts            | —       |
+| 2     | Database schema (all modules)                       | ✅ Done |
+| 3     | Login, roles, permissions, seed accounts            | ⏳ Next |
 | 4     | App shell, role dashboards, calendar, announcements | —       |
 | 5     | HR core: employees, probation, 201 files            | —       |
 | 6     | Timekeeping and leave                               | —       |
