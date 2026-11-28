@@ -1,0 +1,467 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Payroll. Every statutory rate lives in a versioned table with an effective
+// date — never in formulas. Amounts are integer centavos.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum ContributionAgency {
+  SSS
+  PHILHEALTH
+  PAGIBIG
+}
+
+/// brackets JSON per agency:
+///  SSS:        [{ min, max, msc, ee, er, ec, eeMpf?, erMpf? }] (centavos)
+///  PHILHEALTH: { rateBps, floor, ceiling, eeShareBps }
+///  PAGIBIG:    { lowThreshold, eeLowRateBps, eeRateBps, erRateBps, fundSalaryCap }
+model ContributionTable {
+  id            String             @id @default(cuid())
+  agency        ContributionAgency
+  effectiveFrom DateTime           @db.Date
+  effectiveTo   DateTime?          @db.Date
+  brackets      Json
+  source        String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@unique([agency, effectiveFrom])
+}
+
+enum TaxFrequency {
+  SEMI_MONTHLY
+  MONTHLY
+  ANNUAL
+}
+
+/// brackets: [{ over, upTo?, base, rateBps }] in centavos (tax = base + rate × (taxable − over))
+model TaxTable {
+  id            String       @id @default(cuid())
+  frequency     TaxFrequency
+  effectiveFrom DateTime     @db.Date
+  effectiveTo   DateTime?    @db.Date
+  brackets      Json
+  source        String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@unique([frequency, effectiveFrom])
+}
+
+enum DayType {
+  ORDINARY
+  REST_DAY
+  SPECIAL
+  SPECIAL_REST_DAY
+  REGULAR_HOLIDAY
+  REGULAR_HOLIDAY_REST_DAY
+  DOUBLE_HOLIDAY
+  DOUBLE_HOLIDAY_REST_DAY
+  SPECIAL_WORKING
+}
+
+enum WorkType {
+  /// First 8 hours worked
+  REGULAR
+  OVERTIME
+  NIGHT_DIFF
+  /// Unworked day pay (e.g. unworked regular holiday 100%)
+  UNWORKED
+}
+
+/// Pay multiplier in basis points (13000 = 130%).
+model PremiumRule {
+  id             String   @id @default(cuid())
+  dayType        DayType
+  workType       WorkType
+  multiplierBps  Int
+  effectiveFrom  DateTime @db.Date
+  source         String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([dayType, workType, effectiveFrom])
+}
+
+model MinimumWage {
+  id            String   @id @default(cuid())
+  region        String   @default("IV-A")
+  /// Sector / locality class from the wage order ([CONFIRM] Naic's class)
+  localityClass String
+  dailyCentavos Int
+  wageOrder     String
+  effectiveFrom DateTime @db.Date
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([region, localityClass, effectiveFrom])
+}
+
+// ── Stage 7B: CPPMI's pay method as data ─────────────────────────────────────
+
+enum PayMethod {
+  CASH
+  BANK
+}
+
+model PayProfile {
+  id                        String    @id @default(cuid())
+  employeeId                String    @unique
+  payBasis                  PayBasis
+  hourlyRateCentavos        Int?
+  monthlySalaryCentavos     Int?
+  /// Override for the cut-off A rate when it differed (mid-month change)
+  rateNote                  String?
+  payMethod                 PayMethod @default(CASH)
+  /// Officers paid only in one cut-off (e.g. Treasurer paid in B)
+  paidCutoff                CutoffApplies @default(BOTH)
+  /// Exclude from SIL/13th-month rank-and-file rules
+  isOfficer                 Boolean   @default(false)
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+enum ComponentKind {
+  EARNING
+  DEDUCTION
+  EMPLOYER
+}
+
+enum ComponentMethod {
+  HOURS_X_RATE
+  HOURS_X_RATE_X_MULTIPLIER
+  HALF_MONTHLY
+  HOURS_X_AMOUNT
+  FIXED
+  TABLE_LOOKUP
+  PERCENT_OF_BASE
+  LEDGER
+}
+
+model PayComponent {
+  /// e.g. "BASIC", "ALLOWANCE", "OT", "SLVL", "LOAD", "REG_HOLIDAY", "TRANSPO",
+  /// "PAGIBIG", "WTAX", "CASH_ADVANCE", "SSS_LOAN", "WATER", "SSS", "PHILHEALTH", "PAGIBIG_LOAN"
+  code          String          @id
+  label         String
+  kind          ComponentKind
+  method        ComponentMethod
+  cutoff        CutoffApplies   @default(BOTH)
+  payslipOrder  Int
+  showOnPayslip Boolean         @default(true)
+  isTaxable     Boolean         @default(true)
+  /// Counted in "total basic" (PhilHealth base, 13th month)
+  isBasic       Boolean         @default(false)
+  isActive      Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+enum LoanType {
+  CASH_ADVANCE
+  SSS_LOAN
+  PAGIBIG_LOAN
+  COMPANY_LOAN
+}
+
+enum LoanEntryKind {
+  OPENING
+  NEW
+  DEDUCTION
+  ADJUSTMENT
+}
+
+/// Running ledger per employee and loan type (replaces the "Salary Loan" sheet).
+/// amount is signed: NEW/OPENING positive, DEDUCTION negative.
+model LoanLedgerEntry {
+  id             String        @id @default(cuid())
+  employeeId     String
+  type           LoanType
+  kind           LoanEntryKind
+  date           DateTime      @db.Date
+  amountCentavos Int
+  /// Instalment per cut-off going forward (set on NEW / OPENING)
+  instalmentCentavos Int?
+  payslipId      String?
+  note           String?
+  createdById    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  payslip  Payslip? @relation(fields: [payslipId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId, type, date])
+  @@index([payslipId])
+}
+
+// ── Periods, runs, payslips ─────────────────────────────────────────────────
+
+enum PayrollHalf {
+  A
+  B
+}
+
+enum PayrollPeriodStatus {
+  OPEN
+  COMPUTED
+  APPROVED
+  PAID
+  LOCKED
+}
+
+model PayrollPeriod {
+  id        String              @id @default(cuid())
+  /// "2026-12-A"
+  code      String              @unique
+  year      Int
+  month     Int
+  half      PayrollHalf
+  startDate DateTime            @db.Date
+  endDate   DateTime            @db.Date
+  payDate   DateTime            @db.Date
+  status    PayrollPeriodStatus @default(OPEN)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  runs PayrollRun[]
+
+  @@index([status])
+  @@index([payDate])
+  @@index([year, month])
+}
+
+enum PayrollEngineMode {
+  LEGACY
+  COMPLIANT
+}
+
+enum PayrollRunStatus {
+  DRAFT
+  COMPUTED
+  APPROVED
+  PAID
+  LOCKED
+}
+
+model PayrollRun {
+  id                   String            @id @default(cuid())
+  periodId             String
+  /// Only one run per period is current; superseded runs stay for history
+  isCurrent            Boolean           @default(true)
+  mode                 PayrollEngineMode @default(COMPLIANT)
+  status               PayrollRunStatus  @default(DRAFT)
+  /// Cut-off attendance grid (Stage 7B): { [employeeId]: { H, OT, HOL_OT, LV, HOL, TRANSPO, CA } }
+  attendance           Json?
+  computedAt           DateTime?
+  computedById         String?
+  approvedAt           DateTime?
+  approvedById         String?
+  secondApprovedById   String?
+  paidAt               DateTime?
+  actualPayDate        DateTime?         @db.Date
+  lockedAt             DateTime?
+  grossCentavos        Int               @default(0)
+  deductionsCentavos   Int               @default(0)
+  netCentavos          Int               @default(0)
+  employerCentavos     Int               @default(0)
+  headcount            Int               @default(0)
+  warnings             Json?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  period      PayrollPeriod @relation(fields: [periodId], references: [id])
+  payslips    Payslip[]
+  adjustments Adjustment[]
+
+  @@index([periodId])
+  @@index([status])
+}
+
+model Payslip {
+  id                   String   @id @default(cuid())
+  runId                String
+  employeeId           String
+  /// Sequence within the run for the reference "Pinta · 2026-06-A · 0001"
+  seq                  Int
+  basicCentavos        Int      @default(0)
+  allowanceCentavos    Int      @default(0)
+  overtimeCentavos     Int      @default(0)
+  leavePayCentavos     Int      @default(0)
+  holidayPayCentavos   Int      @default(0)
+  premiumCentavos      Int      @default(0)
+  nightDiffCentavos    Int      @default(0)
+  otherEarningsCentavos Int     @default(0)
+  absencesCentavos     Int      @default(0)
+  lateUndertimeCentavos Int     @default(0)
+  grossCentavos        Int      @default(0)
+  nonTaxableCentavos   Int      @default(0)
+  taxableCentavos      Int      @default(0)
+  sssEeCentavos        Int      @default(0)
+  philhealthEeCentavos Int      @default(0)
+  pagibigEeCentavos    Int      @default(0)
+  withholdingTaxCentavos Int    @default(0)
+  loanDeductionsCentavos Int    @default(0)
+  otherDeductionsCentavos Int   @default(0)
+  totalDeductionsCentavos Int   @default(0)
+  netCentavos          Int      @default(0)
+  sssErCentavos        Int      @default(0)
+  sssEcCentavos        Int      @default(0)
+  philhealthErCentavos Int      @default(0)
+  pagibigErCentavos    Int      @default(0)
+  /// Remainder carried to next cut-off when net would be negative
+  carryOverCentavos    Int      @default(0)
+  /// Full line list + inputs snapshot
+  lines                Json
+  inputs               Json?
+  warnings             String[]
+  releasedAt           DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  run         PayrollRun        @relation(fields: [runId], references: [id], onDelete: Cascade)
+  employee    Employee          @relation(fields: [employeeId], references: [id])
+  payslipLines PayslipLine[]
+  loanEntries LoanLedgerEntry[]
+
+  @@unique([runId, employeeId])
+  @@index([employeeId])
+}
+
+model PayslipLine {
+  id             String        @id @default(cuid())
+  payslipId      String
+  code           String
+  label          String
+  kind           ComponentKind
+  amountCentavos Int
+  quantity       Decimal?      @db.Decimal(10, 2)
+  /// Rate in centavos or basis points; see `note` for the human form ("88 h × 87.50")
+  rate           Decimal?      @db.Decimal(14, 4)
+  note           String?
+  sortOrder      Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  payslip Payslip @relation(fields: [payslipId], references: [id], onDelete: Cascade)
+
+  @@index([payslipId])
+  @@index([code])
+}
+
+model RecurringEarning {
+  id                     String        @id @default(cuid())
+  employeeId             String
+  componentCode          String
+  label                  String
+  amountPerCutoffCentavos Int
+  cutoff                 CutoffApplies @default(BOTH)
+  isTaxable              Boolean       @default(true)
+  startPeriod            String?
+  endPeriod              String?
+  isActive               Boolean       @default(true)
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+}
+
+model RecurringDeduction {
+  id                      String        @id @default(cuid())
+  employeeId              String
+  /// "WATER", "UNIFORM", "SSS_LOAN", "PAGIBIG_LOAN", "CASH_ADVANCE", "COMPANY_LOAN", "OTHER"
+  componentCode           String
+  label                   String
+  amountPerCutoffCentavos Int
+  cutoff                  CutoffApplies @default(BOTH)
+  /// Remaining balance (null = no limit, e.g. water)
+  balanceCentavos         Int?
+  /// Lower number deducted first (SSS loan 1 … others 9)
+  priority                Int           @default(9)
+  startPeriod             String?
+  endPeriod               String?
+  isActive                Boolean       @default(true)
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+}
+
+/// One-off earning (+) or deduction (−) for a run, with an audited reason.
+model Adjustment {
+  id             String        @id @default(cuid())
+  employeeId     String
+  runId          String?
+  /// Apply to the next run of this period code when runId is null
+  periodCode     String?
+  kind           ComponentKind
+  label          String
+  amountCentavos Int
+  isTaxable      Boolean       @default(true)
+  reason         String
+  createdById    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  employee Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  run      PayrollRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId])
+  @@index([runId])
+  @@index([periodCode])
+}
+
+model ThirteenthMonthRun {
+  id            String           @id @default(cuid())
+  year          Int
+  windowStart   DateTime         @db.Date
+  windowEnd     DateTime         @db.Date
+  status        PayrollRunStatus @default(DRAFT)
+  /// [{ employeeId, months: [12 centavo amounts], total, thirteenth }]
+  rows          Json
+  totalCentavos Int              @default(0)
+  computedById  String?
+  approvedById  String?
+  paidAt        DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([year])
+}
+
+model FinalPay {
+  id                     String           @id @default(cuid())
+  employeeId             String           @unique
+  status                 PayrollRunStatus @default(DRAFT)
+  unpaidSalaryCentavos   Int              @default(0)
+  thirteenthCentavos     Int              @default(0)
+  leaveConversionCentavos Int             @default(0)
+  taxAdjustmentCentavos  Int              @default(0)
+  accountabilitiesCentavos Int            @default(0)
+  netCentavos            Int              @default(0)
+  lines                  Json
+  dueDate                DateTime?        @db.Date
+  releasedAt             DateTime?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+/// Generated print packs and exports kept privately for 30 days (Stage 7C).
+model PayrollFile {
+  id         String   @id @default(cuid())
+  runId      String?
+  kind       String
+  uploadId   String
+  createdById String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([runId])
+  @@index([expiresAt])
+}

@@ -1,0 +1,340 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// CRM: customers, contacts, leads (mirror of website leads), deals,
+// quotations, website orders (mirror), agents, activities.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum CustomerType {
+  HOMEOWNER
+  CONTRACTOR
+  COMPANY
+  DEALER
+}
+
+model Customer {
+  id            String       @id @default(cuid())
+  type          CustomerType @default(HOMEOWNER)
+  name          String
+  company       String?
+  tin           String?
+  emails        String[]
+  /// Normalized +63 numbers
+  phones        String[]
+  whatsappId    String?      @unique
+  messengerPsid String?      @unique
+  viberUserId   String?      @unique
+  address       String?
+  provinceCode  String?
+  tags          String[]
+  ownerId       String?
+  notes         String?      @db.Text
+  /// Set when merged into another customer
+  mergedIntoId  String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  deletedAt     DateTime?
+
+  owner         User?            @relation("CustomerOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  contacts      Contact[]
+  leads         Lead[]
+  deals         Deal[]
+  quotations    Quotation[]
+  websiteOrders WebsiteOrder[]
+  conversations Conversation[]
+  inspections   SiteInspection[]
+  jobOrders     JobOrder[]
+  invoices      Invoice[]
+
+  @@index([name])
+  @@index([ownerId])
+  @@index([type])
+  @@index([deletedAt])
+  @@index([emails], type: Gin)
+  @@index([phones], type: Gin)
+}
+
+model Contact {
+  id         String    @id @default(cuid())
+  customerId String
+  name       String
+  position   String?
+  email      String?
+  phone      String?
+  isPrimary  Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+}
+
+/// Website lead types (SITE_INSPECTION INS-, QUOTATION QUO-, DEALER_APPLICATION AGT-, CONTACT MSG-)
+/// plus GENERAL for leads created in Pinta from other channels.
+enum LeadType {
+  SITE_INSPECTION
+  QUOTATION
+  DEALER_APPLICATION
+  CONTACT
+  GENERAL
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  QUOTED
+  WON
+  LOST
+}
+
+enum LeadSource {
+  WEBSITE
+  WHATSAPP
+  MESSENGER
+  VIBER
+  EMAIL
+  PHONE
+  WALK_IN
+  AGENT
+}
+
+model Lead {
+  id               String     @id @default(cuid())
+  /// Website reference (INS-/QUO-/AGT-/MSG-…) or Pinta's own LD-YYYYMMDD-####
+  websiteReference String?    @unique
+  reference        String     @unique
+  type             LeadType
+  status           LeadStatus @default(NEW)
+  source           LeadSource
+  customerId       String?
+  assignedToId     String?
+  agentId          String?
+  name             String
+  company          String?
+  email            String?
+  phone            String?
+  message          String?    @db.Text
+  score            Int        @default(0)
+  valueCentavos    Int?
+  lostReason       String?
+  projectAddress   String?
+  provinceCode     String?
+  approxAreaSqm    Float?
+  preferredDate    DateTime?  @db.Date
+  /// Full website payload snapshot
+  raw              Json?
+  websiteUpdatedAt DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  deletedAt        DateTime?
+
+  customer      Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  assignedTo    User?            @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  agent         Agent?           @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  deals         Deal[]
+  quotations    Quotation[]
+  conversations Conversation[]
+  inspections   SiteInspection[]
+
+  @@index([status, createdAt])
+  @@index([type])
+  @@index([source])
+  @@index([customerId])
+  @@index([assignedToId])
+  @@index([agentId])
+}
+
+model Deal {
+  id            String    @id @default(cuid())
+  title         String
+  customerId    String
+  leadId        String?
+  stage         String    @default("NEW")
+  valueCentavos Int       @default(0)
+  expectedClose DateTime? @db.Date
+  probability   Int       @default(10)
+  ownerId       String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  lead     Lead?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([customerId])
+  @@index([leadId])
+  @@index([stage])
+  @@index([ownerId])
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum VatMode {
+  INCLUSIVE
+  EXCLUSIVE
+}
+
+model Quotation {
+  id                String          @id @default(cuid())
+  /// QTN-YYYYMMDD-#### (revisions: QTN-…-R1)
+  number            String          @unique
+  baseNumber        String
+  revision          Int             @default(0)
+  customerId        String
+  leadId            String?
+  inspectionId      String?
+  status            QuotationStatus @default(DRAFT)
+  issueDate         DateTime        @db.Date
+  validUntil        DateTime        @db.Date
+  vatMode           VatMode         @default(INCLUSIVE)
+  vatRateBps        Int             @default(1200)
+  subtotalCentavos  Int             @default(0)
+  discountCentavos  Int             @default(0)
+  discountApprovedById String?
+  vatCentavos       Int             @default(0)
+  totalCentavos     Int             @default(0)
+  terms             String?         @db.Text
+  notes             String?         @db.Text
+  pdfUploadId       String?
+  sentAt            DateTime?
+  decidedAt         DateTime?
+  preparedById      String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  customer   Customer        @relation(fields: [customerId], references: [id])
+  lead       Lead?           @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  inspection SiteInspection? @relation(fields: [inspectionId], references: [id], onDelete: SetNull)
+  lines      QuotationLine[]
+  jobOrders  JobOrder[]
+
+  @@index([baseNumber])
+  @@index([customerId])
+  @@index([leadId])
+  @@index([inspectionId])
+  @@index([status])
+}
+
+enum QuotationLineKind {
+  PRODUCT
+  SERVICE
+}
+
+model QuotationLine {
+  id                String            @id @default(cuid())
+  quotationId       String
+  kind              QuotationLineKind
+  productVariantId  String?
+  sku               String?
+  description       String
+  colorName         String?
+  unit              String
+  quantity          Decimal           @db.Decimal(12, 2)
+  unitPriceCentavos Int
+  /// Manual price differs from the website price
+  priceOverrideReason String?
+  lineTotalCentavos Int
+  sortOrder         Int               @default(0)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  quotation      Quotation       @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  productVariant ProductVariant? @relation(fields: [productVariantId], references: [id], onDelete: SetNull)
+
+  @@index([quotationId])
+  @@index([productVariantId])
+}
+
+/// Mirror of a website order (source of truth stays on the website).
+model WebsiteOrder {
+  id                  String    @id @default(cuid())
+  orderNumber         String    @unique
+  customerId          String?
+  status              String
+  paymentStatus       String
+  paymentMethod       String
+  fulfillment         String
+  subtotalCentavos    Int
+  deliveryFeeCentavos Int?
+  discountCentavos    Int       @default(0)
+  vatMode             VatMode
+  vatRateBps          Int
+  vatCentavos         Int
+  totalCentavos       Int
+  placedAt            DateTime
+  paidAt              DateTime?
+  websiteUpdatedAt    DateTime
+  snapshot            Json
+  lastSyncedAt        DateTime  @default(now())
+  /// Finished goods reserved (Stage 10) / journal entry posted (Stage 8)
+  stockReservedAt     DateTime?
+  journalPostedAt     DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([customerId])
+  @@index([placedAt])
+}
+
+/// "Become an Agent" referrers (website DEALER_APPLICATION leads).
+model Agent {
+  id                String    @id @default(cuid())
+  name              String
+  email             String?
+  phone             String?
+  businessType      String?
+  areasCovered      String?
+  commissionRateBps Int       @default(0)
+  /// When the agent is also an employee, commissions can go through payroll
+  employeeId        String?   @unique
+  isActive          Boolean   @default(true)
+  sourceLeadReference String? @unique
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+
+  employee Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  leads    Lead[]
+}
+
+enum ActivityType {
+  CALL
+  VISIT
+  NOTE
+  EMAIL
+  TASK
+}
+
+/// Call / visit / note / email / task on any record (polymorphic by entity + entityId).
+model Activity {
+  id         String       @id @default(cuid())
+  type       ActivityType
+  entity     String
+  entityId   String
+  title      String
+  body       String?      @db.Text
+  dueAt      DateTime?
+  doneAt     DateTime?
+  ownerId    String?
+  /// Assigned to a role instead of a person (e.g. ADMIN "Verify bank transfer")
+  roleKey    String?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  owner User? @relation("ActivityOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([ownerId, doneAt])
+  @@index([roleKey, doneAt])
+  @@index([dueAt])
+}

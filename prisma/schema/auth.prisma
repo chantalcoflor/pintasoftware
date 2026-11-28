@@ -1,0 +1,182 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Auth: users, sessions (Auth.js adapter models), password resets, permissions.
+// Permissions are DATA (Permission + RolePermission) so roles can be added
+// without changing the auth layer.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Built-in roles. Custom roles (Stage 11 "Clone role") live in Role with their own key.
+enum RoleKey {
+  ADMIN
+  ENGINEERING
+  IT_ADMIN
+  APPLICATOR
+}
+
+model Role {
+  /// "ADMIN", "ENGINEERING", "IT_ADMIN", "APPLICATOR" or a custom key like "SUPERVISOR"
+  key         String   @id
+  label       String
+  description String?
+  homePath    String   @default("/me")
+  isBuiltIn   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  permissions RolePermission[]
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  name               String?
+  email              String    @unique
+  emailVerified      DateTime?
+  image              String?
+  username           String    @unique
+  passwordHash       String
+  roleKey            String
+  employeeId         String?   @unique
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  passwordChangedAt  DateTime?
+  /// TOTP secret, AES-256-GCM encrypted
+  twoFactorSecret    Bytes?
+  twoFactorEnabled   Boolean   @default(false)
+  /// sha256 of the 4-digit kiosk PIN + user id (Stage 6)
+  kioskPinHash       String?
+  /// sha256 of the private iCal feed token (Stage 4)
+  calendarFeedTokenHash String? @unique
+  /// Per-user notification e-mail preferences
+  emailPreferences   Json?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  role                Role                 @relation(fields: [roleKey], references: [key])
+  employee            Employee?            @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  accounts            Account[]
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
+  notifications       Notification[]
+  announcementReads   AnnouncementRead[]
+  auditLogs           AuditLog[]           @relation("AuditActor")
+  assignedLeads       Lead[]               @relation("LeadAssignee")
+  ownedCustomers      Customer[]           @relation("CustomerOwner")
+  assignedConversations Conversation[]     @relation("ConversationAssignee")
+  sentMessages        Message[]            @relation("MessageSender")
+  uploads             Upload[]             @relation("UploadOwner")
+  activities          Activity[]           @relation("ActivityOwner")
+  calendarEvents      CalendarEvent[]      @relation("EventCreator")
+  announcements       Announcement[]       @relation("AnnouncementAuthor")
+  inspections         SiteInspection[]     @relation("InspectionEngineer")
+
+  @@index([roleKey])
+  @@index([isActive])
+}
+
+model Account {
+  id                String   @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?  @db.Text
+  access_token      String?  @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?  @db.Text
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+/// Database session. Idle timeout 8 h, absolute 12 h; "remember this device" = 14 days.
+model Session {
+  id             String   @id @default(cuid())
+  sessionToken   String   @unique
+  userId         String
+  expires        DateTime
+  absoluteExpiry DateTime?
+  lastActivityAt DateTime @default(now())
+  rememberDevice Boolean  @default(false)
+  /// Second factor completed for this session
+  twoFactorPassed Boolean @default(false)
+  ip             String?
+  userAgent      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expires])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  /// sha256 of the token (the raw token is only e-mailed)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  /// Issued by IT_ADMIN instead of self-service
+  issuedById String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Permission {
+  /// e.g. "payroll.run"
+  key         String   @id
+  label       String
+  module      String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleKey       String
+  permissionKey String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  role       Role       @relation(fields: [roleKey], references: [key], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+
+  @@id([roleKey, permissionKey])
+  @@index([permissionKey])
+}
+
+/// Login attempts by IP, for rate limiting /api/auth (Stage 3).
+model RateLimitBucket {
+  key       String   @id
+  count     Int      @default(0)
+  resetAt   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
+}

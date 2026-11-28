@@ -1,0 +1,442 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Company-wide: calendar, announcements, notifications, uploads, audit log,
+// settings, webhook inbox, sync cursors, outbox, job runs.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum CalendarEventType {
+  HOLIDAY
+  LEAVE
+  PAYDAY
+  JOB
+  INSPECTION
+  PRODUCTION
+  MEETING
+  TRAINING
+  DEADLINE
+  OTHER
+}
+
+enum Visibility {
+  ALL
+  ROLES
+  DEPARTMENTS
+  PRIVATE
+}
+
+model CalendarEvent {
+  id            String            @id @default(cuid())
+  title         String
+  description   String?           @db.Text
+  start         DateTime
+  end           DateTime
+  allDay        Boolean           @default(false)
+  type          CalendarEventType @default(OTHER)
+  /// Empty = company-wide
+  departmentIds String[]
+  visibility    Visibility        @default(ALL)
+  roleKeys      String[]
+  location      String?
+  attendeeIds   String[]
+  /// Auto events link back: "Holiday", "LeaveRequest", "JobOrder", …
+  sourceType    String?
+  sourceId      String?
+  createdById   String?
+  color         String?
+  /// RFC 5545 RRULE (FREQ=WEEKLY;BYDAY=MO …)
+  rrule         String?
+  /// Minutes before start: [1440, 60]
+  reminders     Int[]
+  tentative     Boolean           @default(false)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  createdBy User? @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([sourceType, sourceId])
+  @@index([start, end])
+  @@index([type])
+  @@index([createdById])
+  @@index([departmentIds], type: Gin)
+}
+
+enum AnnouncementPriority {
+  NORMAL
+  IMPORTANT
+  URGENT
+}
+
+model Announcement {
+  id                      String               @id @default(cuid())
+  title                   String
+  /// Markdown
+  body                    String               @db.Text
+  audience                Visibility           @default(ALL)
+  roleKeys                String[]
+  departmentIds           String[]
+  pinned                  Boolean              @default(false)
+  priority                AnnouncementPriority @default(NORMAL)
+  publishAt               DateTime             @default(now())
+  expiresAt               DateTime?
+  requiresAcknowledgement Boolean              @default(false)
+  attachmentUploadId      String?
+  /// Also pushed to the website announcement bar
+  publishedToWebsite      Boolean              @default(false)
+  /// Fan-out of notifications done
+  notifiedAt              DateTime?
+  createdById             String?
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+
+  createdBy User?              @relation("AnnouncementAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  reads     AnnouncementRead[]
+
+  @@index([publishAt])
+  @@index([pinned])
+  @@index([createdById])
+}
+
+model AnnouncementRead {
+  id             String    @id @default(cuid())
+  announcementId String
+  userId         String
+  readAt         DateTime  @default(now())
+  acknowledgedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+  @@index([userId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  /// "leave.decided", "payslip.ready", "announcement", "job.assigned", …
+  kind      String
+  title     String
+  body      String?
+  href      String?
+  readAt    DateTime?
+  emailedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([createdAt])
+}
+
+enum Sensitivity {
+  NORMAL
+  CONFIDENTIAL
+}
+
+model Upload {
+  id           String      @id @default(cuid())
+  /// Path inside the storage root (local disk or object storage)
+  storageKey   String      @unique
+  mime         String
+  size         Int
+  originalName String
+  ownerId      String?
+  sensitivity  Sensitivity @default(NORMAL)
+  sha256       String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  owner          User?              @relation("UploadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  employeePhoto  Employee?          @relation("EmployeePhoto")
+  documents      EmployeeDocument[]
+  punchPhotos    AttendanceLog[]    @relation("PunchPhoto")
+  leaveRequests  LeaveRequest[]     @relation("LeaveAttachment")
+  expenseClaims  ExpenseClaim[]     @relation("ExpenseReceipt")
+
+  @@index([ownerId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  /// CREATE, UPDATE, DELETE, READ_SENSITIVE, LOGIN, LOGIN_FAILED, LOCKOUT, EXPORT, …
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  ip        String?
+  userAgent String?
+  at        DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, at])
+  @@index([entity, entityId])
+  @@index([action, at])
+  @@index([at])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  /// Secret values (integration tokens) are encrypted and masked
+  isSecret  Boolean  @default(false)
+  updatedById String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Every inbound webhook, stored before processing (idempotent on provider + eventId).
+model WebhookInbox {
+  id          String    @id @default(cuid())
+  /// "website", "whatsapp", "messenger", "viber"
+  provider    String
+  eventId     String
+  eventType   String?
+  payload     Json
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  attempts    Int       @default(0)
+  error       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([provider, eventId])
+  @@index([processedAt])
+  @@index([receivedAt])
+}
+
+model SyncCursor {
+  /// "website.leads", "website.orders", "website.catalog", "imap.inbox"
+  name         String   @id
+  lastSyncedAt DateTime
+  cursor       String?
+  lastError    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+enum OutboxKind {
+  EMAIL
+  WEBSITE_API
+  CHANNEL_SEND
+}
+
+enum OutboxStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
+model Outbox {
+  id            String       @id @default(cuid())
+  kind          OutboxKind
+  payload       Json
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now())
+  lastError     String?
+  sentAt        DateTime?
+  /// What it belongs to (e.g. Message id) for status write-back
+  refType       String?
+  refId         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@index([kind])
+  @@index([refType, refId])
+}
+
+/// Last run of each background job (IT health page).
+model JobRun {
+  id         String    @id @default(cuid())
+  name       String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  ok         Boolean?
+  summary    String?
+  error      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([name, startedAt])
+}
+
+/// Server errors with request id (IT health page, last 200 shown).
+model ErrorLog {
+  id        String   @id @default(cuid())
+  requestId String?
+  path      String?
+  message   String
+  /// PII-redacted
+  stack     String?  @db.Text
+  userId    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdAt])
+}
+
+/// RA 10173 data subject requests (export, correction, anonymisation).
+model DataSubjectRequest {
+  id          String        @id @default(cuid())
+  /// EXPORT | CORRECTION | ANONYMIZE
+  kind        String
+  /// "Employee" | "Customer"
+  subjectType String
+  subjectId   String
+  details     String?       @db.Text
+  status      RequestStatus @default(PENDING)
+  handledById String?
+  handledAt   DateTime?
+  resultUploadId String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([subjectType, subjectId])
+  @@index([status])
+}
+
+// ── Stage 13: automations, recruitment, performance, training & safety ──────
+
+model AutomationRule {
+  id         String   @id @default(cuid())
+  name       String
+  /// "lead.created", "quotation.sent", "leave.approved", "probation.day150", …
+  event      String
+  /// [{ field, op, value }]
+  conditions Json
+  /// [{ type: "notify" | "assign" | "email" | "whatsapp_template" | "task" | "event", … }]
+  actions    Json
+  /// Delay after the event, in minutes (e.g. 3 days = 4320)
+  delayMinutes Int    @default(0)
+  isActive   Boolean  @default(true)
+  lastRunAt  DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([event, isActive])
+}
+
+model JobOpening {
+  id           String    @id @default(cuid())
+  title        String
+  departmentId String?
+  description  String?   @db.Text
+  isOpen       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  applicants Applicant[]
+
+  @@index([departmentId])
+}
+
+enum ApplicantStage {
+  APPLIED
+  SCREENING
+  INTERVIEW
+  OFFER
+  HIRED
+  REJECTED
+}
+
+model Applicant {
+  id             String         @id @default(cuid())
+  jobOpeningId   String
+  name           String
+  email          String?
+  phone          String?
+  resumeUploadId String?
+  stage          ApplicantStage @default(APPLIED)
+  interviewAt    DateTime?
+  notes          String?        @db.Text
+  hiredEmployeeId String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+
+  jobOpening JobOpening @relation(fields: [jobOpeningId], references: [id], onDelete: Cascade)
+
+  @@index([jobOpeningId, stage])
+}
+
+model PerformanceReview {
+  id          String   @id @default(cuid())
+  employeeId  String
+  /// "2026 annual"
+  cycle       String
+  /// [{ kpi, target, actual, rating }]
+  kpis        Json?
+  rating      Int?
+  selfReview  String?  @db.Text
+  managerReview String? @db.Text
+  reviewerId  String?
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, cycle])
+}
+
+model TrainingRecord {
+  id            String    @id @default(cuid())
+  employeeId    String
+  /// "WORKING_AT_HEIGHTS", "CONFINED_SPACE", "SAFETY_ORIENTATION", …
+  certification String
+  title         String
+  issuedOn      DateTime  @db.Date
+  expiresOn     DateTime? @db.Date
+  uploadId      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([certification])
+  @@index([expiresOn])
+}
+
+model IncidentReport {
+  id          String   @id @default(cuid())
+  employeeId  String?
+  jobOrderId  String?
+  occurredAt  DateTime
+  /// INCIDENT | NEAR_MISS
+  kind        String
+  description String   @db.Text
+  actions     String?  @db.Text
+  /// [{ uploadId, caption }]
+  photos      Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  employee Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId])
+  @@index([jobOrderId])
+  @@index([occurredAt])
+}
+
+/// Pinta assistant prompt log (Stage 13).
+model AssistantPrompt {
+  id        String   @id @default(cuid())
+  userId    String
+  prompt    String   @db.Text
+  response  String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
+}

@@ -1,0 +1,403 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// HR core: employees (201 file), documents, employment history, probation,
+// onboarding / offboarding, clearance, assets.
+// Government IDs and bank accounts are AES-256-GCM encrypted (Bytes).
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum EmploymentStatus {
+  PROBATIONARY
+  REGULAR
+  CONTRACTUAL
+  PROJECT_BASED
+  RESIGNED
+  TERMINATED
+  RETIRED
+  /// Imported record waiting for HR to confirm details (Stage 7B [CONFIRM] rows)
+  ON_HOLD
+}
+
+/// MONTHLY = fixed monthly salary; DAILY = daily rate; HOURLY = per-hour rate (CPPMI field staff)
+enum PayBasis {
+  MONTHLY
+  DAILY
+  HOURLY
+}
+
+enum Sex {
+  MALE
+  FEMALE
+}
+
+enum CivilStatus {
+  SINGLE
+  MARRIED
+  WIDOWED
+  SEPARATED
+  ANNULLED
+}
+
+model Employee {
+  id                   String           @id @default(cuid())
+  /// CPPMI format: year hired + 2-digit sequence, e.g. "202540"
+  employeeNo           String           @unique
+  lastName             String
+  firstName            String
+  middleName           String?
+  suffix               String?
+  nickname             String?
+  birthDate            DateTime?        @db.Date
+  sex                  Sex?
+  civilStatus          CivilStatus?
+  address              String?
+  mobile               String?
+  personalEmail        String?
+  emergencyContactName     String?
+  emergencyContactRelation String?
+  emergencyContactPhone    String?
+  photoUploadId        String?          @unique
+  departmentId         String
+  positionId           String?
+  supervisorId         String?
+  scheduleId           String?
+  status               EmploymentStatus @default(PROBATIONARY)
+  dateHired            DateTime         @db.Date
+  probationEndDate     DateTime?        @db.Date
+  regularizationDate   DateTime?        @db.Date
+  separationDate       DateTime?        @db.Date
+  separationReason     String?
+  payBasis             PayBasis         @default(MONTHLY)
+  basicMonthlyCentavos Int?
+  dailyRateCentavos    Int?
+  hourlyRateCentavos   Int?
+  /// Encrypted (AES-256-GCM) government numbers
+  tinEnc               Bytes?
+  sssEnc               Bytes?
+  philhealthEnc        Bytes?
+  pagibigEnc           Bytes?
+  bankName             String?
+  bankAccountEnc       Bytes?
+  /// Minimum wage earner: statutory MW, holiday, OT and ND are tax-exempt
+  taxExempt            Boolean          @default(false)
+  /// Field crew (applicators, leadmen) who work at client sites
+  isApplicatorField    Boolean          @default(false)
+  /// Birth month used for birthday leave (1-12), derived from birthDate when present
+  birthMonth           Int?
+  /// Confidential HR notes
+  notes                String?          @db.Text
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  deletedAt            DateTime?
+
+  department   Department    @relation(fields: [departmentId], references: [id])
+  position     Position?     @relation(fields: [positionId], references: [id], onDelete: SetNull)
+  supervisor   Employee?     @relation("Supervision", fields: [supervisorId], references: [id], onDelete: SetNull)
+  reports      Employee[]    @relation("Supervision")
+  schedule     WorkSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  photo        Upload?       @relation("EmployeePhoto", fields: [photoUploadId], references: [id], onDelete: SetNull)
+  user         User?
+
+  payProfile          PayProfile?
+  allowances          EmployeeAllowance[]
+  documents           EmployeeDocument[]
+  history             EmploymentHistory[]
+  evaluations         ProbationEvaluation[]
+  onboardingTasks     OnboardingTask[]
+  offboardingTasks    OffboardingTask[]
+  clearance           Clearance?
+  assets              AssetAssignment[]
+  changeRequests      ProfileChangeRequest[]
+  attendanceLogs      AttendanceLog[]
+  timesheets          Timesheet[]
+  overtimeRequests    OvertimeRequest[]
+  officialBusiness    OfficialBusiness[]
+  scheduleChanges     ScheduleChange[]
+  punchCorrections    PunchCorrection[]
+  leaveBalances       LeaveBalance[]
+  leaveRequests       LeaveRequest[]
+  payslips            Payslip[]
+  recurringEarnings   RecurringEarning[]
+  recurringDeductions RecurringDeduction[]
+  adjustments         Adjustment[]
+  loanEntries         LoanLedgerEntry[]
+  finalPay            FinalPay?
+  expenseClaims       ExpenseClaim[]
+  jobAssignments      JobAssignment[]
+  agentProfile        Agent?
+  trainingRecords     TrainingRecord[]
+  incidentReports     IncidentReport[]
+  performanceReviews  PerformanceReview[]
+
+  @@index([departmentId])
+  @@index([positionId])
+  @@index([supervisorId])
+  @@index([scheduleId])
+  @@index([status])
+  @@index([lastName, firstName])
+  @@index([probationEndDate])
+  @@index([deletedAt])
+}
+
+/// Recurring allowance attached to an employee (per hour or per cut-off).
+enum AllowanceMode {
+  PER_HOUR
+  PER_DAY
+  FIXED_PER_CUTOFF
+  FIXED_PER_MONTH
+}
+
+enum CutoffApplies {
+  A
+  B
+  BOTH
+}
+
+model EmployeeAllowance {
+  id             String        @id @default(cuid())
+  employeeId     String
+  /// PayComponent code, e.g. "ALLOWANCE", "LOAD", "TRANSPO"
+  componentCode  String
+  mode           AllowanceMode
+  amountCentavos Int
+  cutoff         CutoffApplies @default(BOTH)
+  isTaxable      Boolean       @default(true)
+  effectiveFrom  DateTime      @db.Date
+  effectiveTo    DateTime?     @db.Date
+  note           String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([componentCode])
+}
+
+enum EmployeeDocumentType {
+  RESUME
+  CONTRACT
+  NBI
+  MEDICAL
+  ID
+  TOR
+  BIRTH_CERT
+  MEMO
+  EVALUATION
+  OTHER
+}
+
+model EmployeeDocument {
+  id         String               @id @default(cuid())
+  employeeId String
+  type       EmployeeDocumentType
+  title      String?
+  uploadId   String
+  issuedAt   DateTime?            @db.Date
+  expiresAt  DateTime?            @db.Date
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+  deletedAt  DateTime?
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  upload   Upload   @relation(fields: [uploadId], references: [id])
+
+  @@index([employeeId])
+  @@index([uploadId])
+  @@index([type])
+  @@index([expiresAt])
+}
+
+enum EmploymentChangeType {
+  HIRED
+  STATUS
+  POSITION
+  DEPARTMENT
+  SALARY
+  REGULARIZED
+  SEPARATED
+  REHIRED
+}
+
+model EmploymentHistory {
+  id            String               @id @default(cuid())
+  employeeId    String
+  type          EmploymentChangeType
+  effectiveDate DateTime             @db.Date
+  /// Snapshot of the changed fields, e.g. { status: "PROBATIONARY" }
+  before        Json?
+  after         Json?
+  reason        String?
+  approvedById  String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, effectiveDate])
+  @@index([approvedById])
+}
+
+enum ProbationRecommendation {
+  REGULARIZE
+  EXTEND_NOT_ALLOWED
+  DO_NOT_REGULARIZE
+}
+
+model ProbationEvaluation {
+  id             String                   @id @default(cuid())
+  employeeId     String
+  /// 3 or 5 (month of probation), or 6 for the final decision
+  month          Int
+  evaluatedOn    DateTime                 @db.Date
+  /// [{ criterion, score 1-5, comment }]
+  scores         Json
+  averageScore   Decimal?                 @db.Decimal(3, 2)
+  comments       String?                  @db.Text
+  recommendation ProbationRecommendation?
+  /// Written notice date (required for DO_NOT_REGULARIZE, before probation ends)
+  noticeDate     DateTime?                @db.Date
+  decidedById    String?
+  decidedAt      DateTime?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([decidedById])
+}
+
+model OnboardingTask {
+  id         String    @id @default(cuid())
+  employeeId String
+  title      String
+  sortOrder  Int       @default(0)
+  dueDate    DateTime? @db.Date
+  doneAt     DateTime?
+  doneById   String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+}
+
+model OffboardingTask {
+  id         String    @id @default(cuid())
+  employeeId String
+  title      String
+  sortOrder  Int       @default(0)
+  dueDate    DateTime? @db.Date
+  doneAt     DateTime?
+  doneById   String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+}
+
+enum SeparationReason {
+  RESIGNATION
+  END_OF_CONTRACT
+  TERMINATION_JUST_CAUSE
+  TERMINATION_AUTHORIZED_CAUSE
+  RETIREMENT
+  DECEASED
+}
+
+enum ClearanceStatus {
+  OPEN
+  CLEARED
+}
+
+model Clearance {
+  id             String           @id @default(cuid())
+  employeeId     String           @unique
+  reason         SeparationReason
+  lastWorkingDay DateTime         @db.Date
+  noticeGivenOn  DateTime?        @db.Date
+  noticeReceivedOn DateTime?      @db.Date
+  /// [{ item, done, by, at }] e.g. return assets, turnover, accountability, final pay
+  checklist      Json
+  status         ClearanceStatus  @default(OPEN)
+  remarks        String?          @db.Text
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+model Asset {
+  id           String    @id @default(cuid())
+  tag          String    @unique
+  name         String
+  /// PPE, TOOL, PHONE, UNIFORM, LAPTOP, VEHICLE, OTHER
+  category     String
+  serialNo     String?
+  costCentavos Int?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  assignments AssetAssignment[]
+
+  @@index([category])
+}
+
+model AssetAssignment {
+  id         String    @id @default(cuid())
+  assetId    String
+  employeeId String
+  issuedOn   DateTime  @db.Date
+  returnedOn DateTime? @db.Date
+  condition  String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  asset    Asset    @relation(fields: [assetId], references: [id])
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([assetId])
+  @@index([employeeId])
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+/// Self-service change requests (address, contact, emergency contact, bank) — ADMIN approves.
+model ProfileChangeRequest {
+  id          String        @id @default(cuid())
+  employeeId  String
+  /// { field: newValue }; bank account values are encrypted before storing
+  changes     Json
+  reason      String?
+  status      RequestStatus @default(PENDING)
+  decidedById String?
+  decidedAt   DateTime?
+  decisionNote String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([status])
+}
+
+/// Editable document templates (COE, Notice of Regularization, Memo) with {{merge}} fields.
+model DocumentTemplate {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  name      String
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

@@ -1,0 +1,200 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Timekeeping: punches, daily timesheets, OT / OB / schedule-change requests.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum PunchType {
+  IN
+  OUT
+  BREAK_IN
+  BREAK_OUT
+}
+
+enum PunchSource {
+  WEB
+  MOBILE
+  KIOSK
+  BIOMETRIC_IMPORT
+  MANUAL
+}
+
+model AttendanceLog {
+  id            String      @id @default(cuid())
+  employeeId    String
+  timestamp     DateTime
+  type          PunchType
+  source        PunchSource
+  lat           Float?
+  lng           Float?
+  accuracyM     Float?
+  photoUploadId String?
+  siteName      String?
+  jobOrderId    String?
+  /// Punch was queued offline; `timestamp` is the device time
+  offlineQueued Boolean     @default(false)
+  /// Device or import batch reference
+  deviceRef     String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  employee Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  photo    Upload?   @relation("PunchPhoto", fields: [photoUploadId], references: [id], onDelete: SetNull)
+  jobOrder JobOrder? @relation(fields: [jobOrderId], references: [id], onDelete: SetNull)
+
+  @@unique([employeeId, timestamp, type])
+  @@index([employeeId, timestamp])
+  @@index([timestamp])
+  @@index([photoUploadId])
+  @@index([jobOrderId])
+}
+
+enum TimesheetStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+}
+
+model Timesheet {
+  id               String          @id @default(cuid())
+  employeeId       String
+  date             DateTime        @db.Date
+  firstIn          DateTime?
+  lastOut          DateTime?
+  hoursRegular     Decimal         @default(0) @db.Decimal(5, 2)
+  hoursOT          Decimal         @default(0) @db.Decimal(5, 2)
+  hoursNight       Decimal         @default(0) @db.Decimal(5, 2)
+  /// Paid leave hours on this day
+  hoursLeave       Decimal         @default(0) @db.Decimal(5, 2)
+  minutesLate      Int             @default(0)
+  minutesUndertime Int             @default(0)
+  isAbsent         Boolean         @default(false)
+  isRestDay        Boolean         @default(false)
+  onLeave          Boolean         @default(false)
+  onOfficialBusiness Boolean       @default(false)
+  holidayId        String?
+  /// Missing out-punch, unapproved OT, etc.
+  exceptions       String[]
+  status           TimesheetStatus @default(DRAFT)
+  approvedById     String?
+  approvedAt       DateTime?
+  /// Locked for payroll after "Approve timesheets for period"
+  lockedAt         DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  holiday  Holiday? @relation(fields: [holidayId], references: [id], onDelete: SetNull)
+
+  @@unique([employeeId, date])
+  @@index([date, status])
+  @@index([holidayId])
+  @@index([approvedById])
+}
+
+model OvertimeRequest {
+  id          String        @id @default(cuid())
+  employeeId  String
+  date        DateTime      @db.Date
+  startTime   String
+  endTime     String
+  hours       Decimal       @db.Decimal(5, 2)
+  reason      String
+  jobOrderId  String?
+  status      RequestStatus @default(PENDING)
+  decidedById String?
+  decidedAt   DateTime?
+  decisionNote String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, date])
+  @@index([status])
+}
+
+/// Field work away from the plant (counts as present).
+model OfficialBusiness {
+  id          String        @id @default(cuid())
+  employeeId  String
+  date        DateTime      @db.Date
+  startTime   String?
+  endTime     String?
+  location    String
+  purpose     String
+  jobOrderId  String?
+  status      RequestStatus @default(PENDING)
+  decidedById String?
+  decidedAt   DateTime?
+  decisionNote String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, date])
+  @@index([status])
+}
+
+model ScheduleChange {
+  id          String        @id @default(cuid())
+  employeeId  String
+  date        DateTime      @db.Date
+  startTime   String
+  endTime     String
+  makeRestDay Boolean       @default(false)
+  reason      String
+  status      RequestStatus @default(PENDING)
+  decidedById String?
+  decidedAt   DateTime?
+  decisionNote String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, date])
+  @@index([status])
+}
+
+/// Missed-punch correction request.
+model PunchCorrection {
+  id          String        @id @default(cuid())
+  employeeId  String
+  date        DateTime      @db.Date
+  type        PunchType
+  /// Wall-clock time "HH:mm" Manila
+  time        String
+  reason      String
+  status      RequestStatus @default(PENDING)
+  decidedById String?
+  decidedAt   DateTime?
+  decisionNote String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, date])
+  @@index([status])
+}
+
+/// Saved column mapping for biometric CSV/XLSX imports.
+model BiometricMapping {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  /// { employeeNo: "col", timestamp: "col", type?: "col", dateFormat: "..." }
+  mapping   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Registered kiosk tablets (Stage 6 / 11).
+model KioskDevice {
+  id         String    @id @default(cuid())
+  name       String
+  tokenHash  String    @unique
+  lastSeenAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}

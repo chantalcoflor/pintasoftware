@@ -1,0 +1,140 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Unified inbox: one conversation per customer thread per channel.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum Channel {
+  EMAIL
+  WHATSAPP
+  MESSENGER
+  VIBER
+  WEBSITE_FORM
+  SMS
+  PHONE
+  INTERNAL_NOTE
+}
+
+enum ConversationStatus {
+  OPEN
+  PENDING
+  SNOOZED
+  CLOSED
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model Conversation {
+  id                 String             @id @default(cuid())
+  channel            Channel
+  /// WhatsApp wa_id, Messenger PSID, Viber user id, email thread root Message-ID, lead reference…
+  externalThreadId   String
+  customerId         String?
+  leadId             String?
+  subject            String?
+  status             ConversationStatus @default(OPEN)
+  assignedToId       String?
+  priority           Priority           @default(NORMAL)
+  firstResponseDueAt DateTime?
+  firstRespondedAt   DateTime?
+  /// For the WhatsApp / Messenger 24-hour window
+  lastInboundAt      DateTime?
+  lastMessageAt      DateTime?
+  snoozedUntil       DateTime?
+  unreadCount        Int                @default(0)
+  tags               String[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  customer   Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  lead       Lead?       @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  assignedTo User?       @relation("ConversationAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  messages   Message[]
+
+  @@unique([channel, externalThreadId])
+  @@index([status, lastMessageAt])
+  @@index([assignedToId, status])
+  @@index([customerId])
+  @@index([leadId])
+  @@index([firstResponseDueAt])
+}
+
+enum MessageDirection {
+  IN
+  OUT
+}
+
+model Message {
+  id             String           @id @default(cuid())
+  conversationId String
+  direction      MessageDirection
+  channel        Channel
+  /// Provider message id (wamid…, Messenger mid, Viber token, email Message-ID)
+  externalId     String?
+  /// Internal note visible only to staff
+  isInternalNote Boolean          @default(false)
+  body           String?          @db.Text
+  /// [{ uploadId?, url?, mime, name, size }]
+  attachments    Json?
+  /// WhatsApp template name when sent as a template
+  templateName   String?
+  sentById       String?
+  sentAt         DateTime         @default(now())
+  deliveredAt    DateTime?
+  readAt         DateTime?
+  error          String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sentBy       User?        @relation("MessageSender", fields: [sentById], references: [id], onDelete: SetNull)
+
+  @@unique([channel, externalId])
+  @@index([conversationId, sentAt])
+  @@index([sentById])
+}
+
+model CannedReply {
+  id        String   @id @default(cuid())
+  title     String
+  /// Supports {{name}}, {{reference}}, {{company}} variables
+  body      String   @db.Text
+  channel   Channel?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model WhatsAppTemplate {
+  id         String   @id @default(cuid())
+  name       String
+  language   String
+  category   String
+  status     String
+  /// Component definition from the WhatsApp Business Account
+  components Json?
+  syncedAt   DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([name, language])
+}
+
+/// Assignment rules (Stage 9 settings).
+model AssignmentRule {
+  id         String   @id @default(cuid())
+  /// "LEAD_TYPE" | "PROVINCE" | "ROUND_ROBIN"
+  kind       String
+  /// e.g. "SITE_INSPECTION" or a PSGC province code
+  matchValue String?
+  /// Users in the pool
+  userIds    String[]
+  sortOrder  Int      @default(0)
+  isActive   Boolean  @default(true)
+  /// Round-robin pointer
+  lastIndex  Int      @default(-1)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}

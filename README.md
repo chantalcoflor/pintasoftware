@@ -81,7 +81,7 @@ src/modules/<module>/  actions.ts, queries.ts, schemas.ts, components/
 src/lib/               db, env, money, dates, crypto, audit, auth, integrations
 src/config/            company facts, roles, navigation
 prisma/schema/         one .prisma file per module
-docs/pinta/            product brief, ERD, runbooks
+docs/pinta/            product brief, ERD (docs/pinta/erd.md), runbooks
 ```
 
 ## Rules that never bend

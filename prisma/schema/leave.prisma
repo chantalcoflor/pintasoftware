@@ -1,0 +1,110 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Leave: types, yearly balances, requests and approvals.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum LeaveAccrual {
+  FRONT_LOADED
+  MONTHLY
+}
+
+enum HalfDay {
+  AM
+  PM
+}
+
+enum LeaveStatus {
+  PENDING
+  /// Approved by the supervisor, waiting for ADMIN (two-step flow)
+  SUPERVISOR_APPROVED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model LeaveType {
+  id                           String       @id @default(cuid())
+  /// SIL, VL, SL, ML, PL, SPL, VAWC, SLW, LWOP, BL, BDAY
+  code                         String       @unique
+  name                         String
+  paid                         Boolean      @default(true)
+  defaultDaysPerYear           Decimal      @default(0) @db.Decimal(5, 1)
+  requiresRegular              Boolean      @default(false)
+  /// Months of service before it can be used (SIL: 12)
+  minServiceMonths             Int          @default(0)
+  requiresAttachmentAfterDays  Int?
+  genderRestriction            Sex?
+  convertibleToCash            Boolean      @default(false)
+  accrual                      LeaveAccrual @default(FRONT_LOADED)
+  carryOverCap                 Decimal      @default(0) @db.Decimal(5, 1)
+  /// Counted in calendar days (e.g. maternity) instead of working days
+  countsCalendarDays           Boolean      @default(false)
+  /// Balance not tracked (LWOP)
+  unlimited                    Boolean      @default(false)
+  isActive                     Boolean      @default(true)
+  sortOrder                    Int          @default(0)
+  legalBasis                   String?
+  createdAt                    DateTime     @default(now())
+  updatedAt                    DateTime     @updatedAt
+
+  balances LeaveBalance[]
+  requests LeaveRequest[]
+}
+
+model LeaveBalance {
+  id          String   @id @default(cuid())
+  employeeId  String
+  leaveTypeId String
+  year        Int
+  entitled    Decimal  @default(0) @db.Decimal(5, 1)
+  used        Decimal  @default(0) @db.Decimal(5, 1)
+  pending     Decimal  @default(0) @db.Decimal(5, 1)
+  carriedOver Decimal  @default(0) @db.Decimal(5, 1)
+  /// Manual adjustments (+/-), with reasons in the audit log
+  adjusted    Decimal  @default(0) @db.Decimal(5, 1)
+  /// Unused days converted to cash at year end
+  converted   Decimal  @default(0) @db.Decimal(5, 1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveType LeaveType @relation(fields: [leaveTypeId], references: [id])
+
+  @@unique([employeeId, leaveTypeId, year])
+  @@index([leaveTypeId])
+  @@index([year])
+}
+
+model LeaveRequest {
+  id                     String      @id @default(cuid())
+  employeeId             String
+  leaveTypeId            String
+  startDate              DateTime    @db.Date
+  endDate                DateTime    @db.Date
+  halfDay                HalfDay?
+  days                   Decimal     @db.Decimal(4, 1)
+  reason                 String?
+  attachmentUploadId     String?
+  status                 LeaveStatus @default(PENDING)
+  supervisorApprovedById String?
+  supervisorApprovedAt   DateTime?
+  approverId             String?
+  decidedAt              DateTime?
+  decisionNote           String?
+  cancelledById          String?
+  cancelledAt            DateTime?
+  /// Imported from the legacy leave sheet (Stage 7B)
+  imported               Boolean     @default(false)
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
+
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveType  LeaveType @relation(fields: [leaveTypeId], references: [id])
+  attachment Upload?   @relation("LeaveAttachment", fields: [attachmentUploadId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId, startDate])
+  @@index([leaveTypeId])
+  @@index([status])
+  @@index([startDate, endDate])
+  @@index([approverId])
+  @@index([attachmentUploadId])
+}

@@ -1,0 +1,271 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Light double-entry accounting. Exports to CPPMI's BIR-registered books;
+// does not replace them.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+/// Chart of accounts (named LedgerAccount: "Account" is the Auth.js model).
+model LedgerAccount {
+  id        String      @id @default(cuid())
+  code      String      @unique
+  name      String
+  type      AccountType
+  parentId  String?
+  /// Bank / cash account shown in the cash-position widget
+  isCash    Boolean     @default(false)
+  isActive  Boolean     @default(true)
+  /// System key used by auto-postings, e.g. "SALARIES_PAYABLE"
+  systemKey String?     @unique
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  parent   LedgerAccount?  @relation("AccountTree", fields: [parentId], references: [id])
+  children LedgerAccount[] @relation("AccountTree")
+  lines    JournalLine[]
+
+  @@index([type])
+  @@index([parentId])
+}
+
+enum JournalSource {
+  PAYROLL
+  SALES
+  PURCHASE
+  MANUAL
+  EXPENSE
+  PAYMENT
+}
+
+enum JournalStatus {
+  DRAFT
+  POSTED
+  VOID
+}
+
+model JournalEntry {
+  id         String        @id @default(cuid())
+  /// JE-2026-00001
+  number     String        @unique
+  date       DateTime      @db.Date
+  memo       String
+  source     JournalSource
+  sourceId   String?
+  status     JournalStatus @default(POSTED)
+  postedById String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  lines JournalLine[]
+
+  @@index([date])
+  @@index([source, sourceId])
+  @@index([status])
+}
+
+model JournalLine {
+  id             String   @id @default(cuid())
+  entryId        String
+  accountId      String
+  debitCentavos  Int      @default(0)
+  creditCentavos Int      @default(0)
+  description    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  entry   JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account LedgerAccount @relation(fields: [accountId], references: [id])
+
+  @@index([entryId])
+  @@index([accountId])
+}
+
+/// Locked accounting months (YYYY-MM). No posting into a locked month.
+model AccountingPeriodLock {
+  id         String   @id @default(cuid())
+  /// "2026-06"
+  month      String   @unique
+  lockedById String?
+  lockedAt   DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Vendor {
+  id        String    @id @default(cuid())
+  name      String
+  tin       String?
+  email     String?
+  phone     String?
+  address   String?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  bills     Bill[]
+  suppliers Supplier[]
+
+  @@index([name])
+}
+
+enum DocStatus {
+  DRAFT
+  OPEN
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+model Bill {
+  id               String    @id @default(cuid())
+  number           String
+  vendorId         String
+  purchaseOrderId  String?
+  date             DateTime  @db.Date
+  dueDate          DateTime  @db.Date
+  subtotalCentavos Int
+  vatCentavos      Int       @default(0)
+  totalCentavos    Int
+  paidCentavos     Int       @default(0)
+  status           DocStatus @default(OPEN)
+  memo             String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  vendor        Vendor         @relation(fields: [vendorId], references: [id])
+  purchaseOrder PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  payments      Payment[]
+
+  @@unique([vendorId, number])
+  @@index([dueDate])
+  @@index([status])
+  @@index([purchaseOrderId])
+}
+
+model Invoice {
+  id                 String    @id @default(cuid())
+  /// INV-2026-0001
+  number             String    @unique
+  customerId         String
+  /// Link to a website order (orderNumber) or a job order
+  websiteOrderNumber String?
+  jobOrderId         String?
+  date               DateTime  @db.Date
+  dueDate            DateTime  @db.Date
+  subtotalCentavos   Int
+  vatCentavos        Int       @default(0)
+  totalCentavos      Int
+  paidCentavos       Int       @default(0)
+  status             DocStatus @default(OPEN)
+  memo               String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  customer Customer  @relation(fields: [customerId], references: [id])
+  jobOrder JobOrder? @relation(fields: [jobOrderId], references: [id], onDelete: SetNull)
+  payments Payment[]
+
+  @@index([customerId])
+  @@index([websiteOrderNumber])
+  @@index([jobOrderId])
+  @@index([dueDate])
+  @@index([status])
+}
+
+enum PaymentDirection {
+  IN
+  OUT
+}
+
+model Payment {
+  id             String           @id @default(cuid())
+  direction      PaymentDirection
+  date           DateTime         @db.Date
+  amountCentavos Int
+  /// Cash / bank account used
+  accountId      String?
+  method         String?
+  reference      String?
+  invoiceId      String?
+  billId         String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  invoice Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  bill    Bill?    @relation(fields: [billId], references: [id], onDelete: SetNull)
+
+  @@index([invoiceId])
+  @@index([billId])
+  @@index([date])
+}
+
+enum ExpenseClaimStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REIMBURSED
+}
+
+model ExpenseClaim {
+  id               String             @id @default(cuid())
+  employeeId       String
+  date             DateTime           @db.Date
+  category         String
+  description      String
+  amountCentavos   Int
+  receiptUploadId  String?
+  /// "PAYROLL" or "CASH"
+  reimburseVia     String             @default("CASH")
+  status           ExpenseClaimStatus @default(PENDING)
+  decidedById      String?
+  decidedAt        DateTime?
+  decisionNote     String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  receipt  Upload?  @relation("ExpenseReceipt", fields: [receiptUploadId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([receiptUploadId])
+}
+
+model Budget {
+  id             String   @id @default(cuid())
+  year           Int
+  month          Int?
+  accountId      String
+  amountCentavos Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([year, month, accountId])
+  @@index([accountId])
+}
+
+/// Government remittance tracker: SSS / PhilHealth / Pag-IBIG / BIR 1601-C per month.
+model Remittance {
+  id              String    @id @default(cuid())
+  /// SSS, PHILHEALTH, PAGIBIG, BIR_1601C
+  agency          String
+  /// "2026-06"
+  month           String
+  dueDate         DateTime  @db.Date
+  amountCentavos  Int
+  paidOn          DateTime? @db.Date
+  reference       String?
+  proofUploadId   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([agency, month])
+  @@index([dueDate])
+}

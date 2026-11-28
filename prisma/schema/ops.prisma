@@ -1,0 +1,536 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Operations: site inspections, job orders, catalog mirror, inventory,
+// purchasing, production (BOM, batches, QC), warranties.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum InspectionStatus {
+  TENTATIVE
+  SCHEDULED
+  DONE
+  CANCELLED
+}
+
+model SiteInspection {
+  id               String           @id @default(cuid())
+  /// INS-YYYY-#### (Pinta) — the website's INS- reference stays on the Lead
+  number           String           @unique
+  leadId           String?
+  customerId       String
+  address          String
+  scheduledAt      DateTime?
+  engineerId       String?
+  status           InspectionStatus @default(TENTATIVE)
+  surfaceType      String?
+  /// [{ item, ok, note }]
+  checklist        Json?
+  findings         String?          @db.Text
+  areaSqm          Float?
+  moistureNotes    String?
+  /// [{ uploadId, caption }]
+  photos           Json?
+  recommendation   String?          @db.Text
+  /// [{ productCode, role, coats }]
+  paintSystem      Json?
+  signatureUploadId String?
+  reportUploadId   String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  lead       Lead?       @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  customer   Customer    @relation(fields: [customerId], references: [id])
+  engineer   User?       @relation("InspectionEngineer", fields: [engineerId], references: [id], onDelete: SetNull)
+  quotations Quotation[]
+
+  @@index([leadId])
+  @@index([customerId])
+  @@index([engineerId])
+  @@index([scheduledAt])
+  @@index([status])
+}
+
+enum JobStatus {
+  PLANNED
+  ONGOING
+  ON_HOLD
+  DONE
+  CANCELLED
+}
+
+model JobOrder {
+  id               String    @id @default(cuid())
+  /// JO-YYYY-####
+  number           String    @unique
+  customerId       String
+  quotationId      String?
+  title            String
+  siteAddress      String
+  siteLat          Float?
+  siteLng          Float?
+  scope            String    @db.Text
+  startDate        DateTime? @db.Date
+  endDate          DateTime? @db.Date
+  status           JobStatus @default(PLANNED)
+  progressPct      Int       @default(0)
+  contractCentavos Int?
+  /// [{ sku, description, qty, unit }]
+  plannedMaterials Json?
+  /// Tokenised customer link (Stage 13), sha256
+  portalTokenHash  String?   @unique
+  completedAt      DateTime?
+  clientSignOffUploadId String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  customer      Customer         @relation(fields: [customerId], references: [id])
+  quotation     Quotation?       @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  crew          JobAssignment[]
+  dailyReports  JobDailyReport[]
+  stockMovements StockMovement[]
+  attendance    AttendanceLog[]
+  invoices      Invoice[]
+  warranty      Warranty?
+  costs         JobCost[]
+
+  @@index([customerId])
+  @@index([quotationId])
+  @@index([status])
+  @@index([startDate])
+}
+
+enum CrewRole {
+  LEAD
+  APPLICATOR
+  HELPER
+}
+
+model JobAssignment {
+  id         String    @id @default(cuid())
+  jobOrderId String
+  employeeId String
+  role       CrewRole  @default(APPLICATOR)
+  startDate  DateTime? @db.Date
+  endDate    DateTime? @db.Date
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  jobOrder JobOrder @relation(fields: [jobOrderId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([jobOrderId, employeeId])
+  @@index([employeeId])
+}
+
+model JobDailyReport {
+  id            String   @id @default(cuid())
+  jobOrderId    String
+  date          DateTime @db.Date
+  reportedById  String?
+  progressPct   Int
+  /// [{ coat, sqm }]
+  sqmDone       Json?
+  /// [{ stockItemId, qty }] — issues stock
+  materialsUsed Json?
+  weather       String?
+  /// [{ uploadId, caption, kind: BEFORE|AFTER|PROGRESS }]
+  photos        Json?
+  issues        String?  @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  jobOrder JobOrder @relation(fields: [jobOrderId], references: [id], onDelete: Cascade)
+
+  @@unique([jobOrderId, date, reportedById])
+  @@index([date])
+}
+
+/// Other job costs (mobilization, scaffolding rental, meals…).
+model JobCost {
+  id             String   @id @default(cuid())
+  jobOrderId     String
+  date           DateTime @db.Date
+  description    String
+  amountCentavos Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  jobOrder JobOrder @relation(fields: [jobOrderId], references: [id], onDelete: Cascade)
+
+  @@index([jobOrderId])
+}
+
+model Warranty {
+  id         String   @id @default(cuid())
+  jobOrderId String   @unique
+  startDate  DateTime @db.Date
+  years      Int
+  endDate    DateTime @db.Date
+  terms      String?  @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  jobOrder JobOrder @relation(fields: [jobOrderId], references: [id], onDelete: Cascade)
+
+  @@index([endDate])
+}
+
+// ── Catalog mirror (synced from the website GET /api/v1/products) ───────────
+
+model Product {
+  id                 String   @id @default(cuid())
+  websiteId          String   @unique
+  code               String?
+  slug               String   @unique
+  name               String
+  category           String?
+  unit               String
+  coverageSqmPerUnit Float?
+  isActive           Boolean  @default(true)
+  isAvailable        Boolean  @default(true)
+  isQuoteOnly        Boolean  @default(false)
+  /// [{ name, hex, priceCentavos? }]
+  colors             Json?
+  lastSyncedAt       DateTime @default(now())
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  variants ProductVariant[]
+  boms     Bom[]
+  batches  ProductionBatch[]
+
+  @@index([code])
+}
+
+model ProductVariant {
+  id                  String   @id @default(cuid())
+  websiteId           String   @unique
+  productId           String
+  sku                 String   @unique
+  kind                String
+  name                String
+  unit                String?
+  priceCentavos       Int?
+  dealerPriceCentavos Int?
+  isAvailable         Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quotationLines QuotationLine[]
+  stockItems     StockItem[]
+
+  @@index([productId])
+}
+
+// ── Inventory ───────────────────────────────────────────────────────────────
+
+model RawMaterial {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  unit      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stockItems StockItem[]
+}
+
+model Warehouse {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  /// "Plant warehouse", "Production", "Truck/Site"
+  name      String
+  kind      String   @default("WAREHOUSE")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  balances  StockBalance[]
+  movementsFrom StockMovement[] @relation("MovementFrom")
+  movementsTo   StockMovement[] @relation("MovementTo")
+}
+
+enum StockItemType {
+  RAW
+  FINISHED
+  PACKAGING
+  TOOL
+}
+
+model StockItem {
+  id               String        @id @default(cuid())
+  itemType         StockItemType
+  /// Matches website SKUs for finished goods (e.g. C-RP100-WHT-GAL)
+  sku              String        @unique
+  name             String
+  unit             String
+  rawMaterialId    String?
+  productVariantId String?
+  colorName        String?
+  packSize         String?
+  /// Total across warehouses (denormalised; StockBalance per location)
+  qtyOnHand        Decimal       @default(0) @db.Decimal(14, 3)
+  qtyReserved      Decimal       @default(0) @db.Decimal(14, 3)
+  reorderPoint     Decimal       @default(0) @db.Decimal(14, 3)
+  /// Standard / last cost per unit
+  unitCostCentavos Int           @default(0)
+  isActive         Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  rawMaterial    RawMaterial?     @relation(fields: [rawMaterialId], references: [id], onDelete: SetNull)
+  productVariant ProductVariant?  @relation(fields: [productVariantId], references: [id], onDelete: SetNull)
+  balances       StockBalance[]
+  movements      StockMovement[]
+  costLayers     StockCostLayer[]
+  bomLines       BomLine[]
+  poLines        PurchaseOrderLine[]
+
+  @@index([itemType])
+  @@index([rawMaterialId])
+  @@index([productVariantId])
+}
+
+model StockBalance {
+  id          String   @id @default(cuid())
+  stockItemId String
+  warehouseId String
+  qty         Decimal  @default(0) @db.Decimal(14, 3)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  stockItem StockItem @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([stockItemId, warehouseId])
+  @@index([warehouseId])
+}
+
+enum StockMovementType {
+  RECEIPT
+  ISSUE
+  TRANSFER
+  ADJUSTMENT
+  PRODUCTION_IN
+  PRODUCTION_OUT
+  SALE
+  COUNT
+}
+
+model StockMovement {
+  id                String            @id @default(cuid())
+  stockItemId       String
+  type              StockMovementType
+  /// Positive quantity; direction implied by from/to warehouses
+  qty               Decimal           @db.Decimal(14, 3)
+  fromWarehouseId   String?
+  toWarehouseId     String?
+  unitCostCentavos  Int               @default(0)
+  totalCostCentavos Int               @default(0)
+  /// Reference: PO number, JO number, batch no, order number…
+  ref               String?
+  jobOrderId        String?
+  batchId           String?
+  purchaseOrderId   String?
+  reason            String?
+  /// Allowed to go negative with an explicit override
+  override          Boolean           @default(false)
+  approvedById      String?
+  createdById       String?
+  occurredAt        DateTime          @default(now())
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  stockItem     StockItem        @relation(fields: [stockItemId], references: [id])
+  fromWarehouse Warehouse?       @relation("MovementFrom", fields: [fromWarehouseId], references: [id])
+  toWarehouse   Warehouse?       @relation("MovementTo", fields: [toWarehouseId], references: [id])
+  jobOrder      JobOrder?        @relation(fields: [jobOrderId], references: [id], onDelete: SetNull)
+  batch         ProductionBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  @@index([stockItemId, occurredAt])
+  @@index([type])
+  @@index([fromWarehouseId])
+  @@index([toWarehouseId])
+  @@index([jobOrderId])
+  @@index([batchId])
+  @@index([purchaseOrderId])
+}
+
+/// FIFO cost layers.
+model StockCostLayer {
+  id               String   @id @default(cuid())
+  stockItemId      String
+  receivedAt       DateTime
+  qtyIn            Decimal  @db.Decimal(14, 3)
+  qtyRemaining     Decimal  @db.Decimal(14, 3)
+  unitCostCentavos Int
+  lot              String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  stockItem StockItem @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+
+  @@index([stockItemId, receivedAt])
+}
+
+model Supplier {
+  id        String    @id @default(cuid())
+  name      String
+  vendorId  String?
+  contact   String?
+  email     String?
+  phone     String?
+  address   String?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  vendor         Vendor?         @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  purchaseOrders PurchaseOrder[]
+
+  @@index([vendorId])
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  APPROVED
+  SENT
+  PARTIALLY_RECEIVED
+  RECEIVED
+  BILLED
+  CANCELLED
+}
+
+model PurchaseOrder {
+  id               String              @id @default(cuid())
+  /// PO-YYYY-####
+  number           String              @unique
+  supplierId       String
+  status           PurchaseOrderStatus @default(DRAFT)
+  orderDate        DateTime            @db.Date
+  expectedDate     DateTime?           @db.Date
+  subtotalCentavos Int                 @default(0)
+  vatCentavos      Int                 @default(0)
+  totalCentavos    Int                 @default(0)
+  approvedById     String?
+  notes            String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  supplier Supplier            @relation(fields: [supplierId], references: [id])
+  lines    PurchaseOrderLine[]
+  bills    Bill[]
+
+  @@index([supplierId])
+  @@index([status])
+}
+
+model PurchaseOrderLine {
+  id                String   @id @default(cuid())
+  purchaseOrderId   String
+  stockItemId       String
+  qtyOrdered        Decimal  @db.Decimal(14, 3)
+  qtyReceived       Decimal  @default(0) @db.Decimal(14, 3)
+  unitCostCentavos  Int
+  lineTotalCentavos Int
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  stockItem     StockItem     @relation(fields: [stockItemId], references: [id])
+
+  @@index([purchaseOrderId])
+  @@index([stockItemId])
+}
+
+// ── Production ──────────────────────────────────────────────────────────────
+
+/// Product formula: raw materials per batch size.
+model Bom {
+  id          String   @id @default(cuid())
+  productId   String
+  name        String
+  /// Output quantity per batch (in the product's unit)
+  batchSize   Decimal  @db.Decimal(14, 3)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  product Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  lines   BomLine[]
+
+  @@index([productId])
+}
+
+model BomLine {
+  id          String   @id @default(cuid())
+  bomId       String
+  stockItemId String
+  qty         Decimal  @db.Decimal(14, 3)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  bom       Bom       @relation(fields: [bomId], references: [id], onDelete: Cascade)
+  stockItem StockItem @relation(fields: [stockItemId], references: [id])
+
+  @@index([bomId])
+  @@index([stockItemId])
+}
+
+enum BatchStatus {
+  PLANNED
+  IN_PROGRESS
+  QC
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+model ProductionBatch {
+  id              String      @id @default(cuid())
+  /// B-YYYYMMDD-##
+  batchNo         String      @unique
+  productId       String
+  bomId           String?
+  colorName       String?
+  outputStockItemId String?
+  qtyPlanned      Decimal     @db.Decimal(14, 3)
+  qtyProduced     Decimal?    @db.Decimal(14, 3)
+  status          BatchStatus @default(PLANNED)
+  plannedDate     DateTime    @db.Date
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  operatorId      String?
+  qcResult        String?
+  lot             String?
+  notes           String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  product   Product         @relation(fields: [productId], references: [id])
+  qcChecks  QcCheck[]
+  movements StockMovement[]
+
+  @@index([productId])
+  @@index([status])
+  @@index([plannedDate])
+  @@index([operatorId])
+}
+
+model QcCheck {
+  id        String   @id @default(cuid())
+  batchId   String
+  /// VISCOSITY, COLOR_MATCH, DRYING_TIME, …
+  test      String
+  result    String
+  passed    Boolean
+  notes     String?
+  checkedById String?
+  checkedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  batch ProductionBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId])
+}

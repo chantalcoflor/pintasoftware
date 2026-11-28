@@ -1,0 +1,80 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Organisation: departments, positions, work schedules, holidays.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Department {
+  id        String   @id @default(cuid())
+  /// Short stable code, e.g. "ADMIN", "OPERATIONS"
+  code      String   @unique
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  positions Position[]
+  employees Employee[]
+  jobOpenings JobOpening[]
+}
+
+model Position {
+  id           String   @id @default(cuid())
+  title        String
+  departmentId String
+  salaryGrade  String?
+  /// Rank-and-file (13th month, overtime) vs managerial
+  isManagerial Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department Department @relation(fields: [departmentId], references: [id])
+  employees  Employee[]
+
+  @@unique([departmentId, title])
+  @@index([departmentId])
+}
+
+model WorkSchedule {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  /// ISO weekdays worked: 1 = Monday … 7 = Sunday
+  days         Int[]
+  /// "07:00"
+  startTime    String
+  /// "16:00"
+  endTime      String
+  breakMinutes Int      @default(60)
+  /// ISO weekdays that are rest days
+  restDays     Int[]
+  /// Minutes of lateness tolerated before it counts ([CONFIRM])
+  graceMinutes Int      @default(10)
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  employees Employee[]
+}
+
+enum HolidayType {
+  REGULAR
+  SPECIAL_NON_WORKING
+  SPECIAL_WORKING
+}
+
+model Holiday {
+  id           String      @id @default(cuid())
+  date         DateTime    @db.Date
+  name         String
+  type         HolidayType
+  proclamation String?
+  /// Local holiday (e.g. Cavite / Naic town fiesta), not national
+  isLocal      Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  timesheets Timesheet[]
+
+  @@unique([date, name])
+  @@index([date])
+}
