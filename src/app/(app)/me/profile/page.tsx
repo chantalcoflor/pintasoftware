@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { NotLinked } from "@/components/common/not-linked";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/permissions";
@@ -21,13 +22,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default async function MyProfilePage() {
   const { user } = await requireUser({ path: "/me/profile" });
-  if (!user.employeeId) {
-    return (
-      <p className="text-muted-foreground">
-        Your account isn&apos;t linked to an employee record. Ask HR to link it.
-      </p>
-    );
-  }
+  if (!user.employeeId) return <NotLinked title="My profile" />;
   const [e, pending] = await Promise.all([
     getEmployeeProfile(user.employeeId, user),
     db.profileChangeRequest.findMany({

@@ -2,6 +2,7 @@
 
 import { Check, ChevronLeft, ChevronRight, Copy, Info, TriangleAlert } from "lucide-react";
 import Link from "next/link";
+import * as React from "react";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -49,10 +50,13 @@ function Field({
   children: React.ReactNode;
   className?: string;
 }) {
+  const autoId = React.useId();
+  const child = React.isValidElement<{ id?: string }>(children) ? children : null;
+  const id = child?.props.id ?? autoId;
   return (
     <div className={cn("space-y-1.5", className)}>
-      <Label>{label}</Label>
-      {children}
+      <Label htmlFor={id}>{label}</Label>
+      {child ? React.cloneElement(child, { id }) : children}
       {error ? (
         <p className="text-xs text-danger">{error}</p>
       ) : hint ? (

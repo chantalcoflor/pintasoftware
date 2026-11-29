@@ -14,6 +14,9 @@ for (const [role, acc] of Object.entries(E2E_ACCOUNTS)) {
     page.on("pageerror", (err) => problems.push(`JS error on ${page.url()}: ${err.message}`));
     await signIn(page, acc.login, acc.password);
     await expectPath(page, acc.home);
+    // Open every collapsed sidebar group so all reachable pages are visited.
+    const collapsed = page.locator('[data-slot="sidebar"] button[aria-expanded="false"]');
+    while (await collapsed.count()) await collapsed.first().click();
     const hrefs = await page
       .locator('[data-slot="sidebar"] a[href^="/"]')
       .evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")!))]);

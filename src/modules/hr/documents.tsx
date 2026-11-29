@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
@@ -66,7 +67,8 @@ SUBJECT: {{subject}}
   },
 };
 
-const LOGO = join(process.cwd(), "public", "brand", "logo-horizontal.png");
+// A Buffer, not a path: react-pdf reads "C:\…" paths as URLs on Windows and fails to fetch them.
+const LOGO = { data: readFileSync(join(process.cwd(), "public", "brand", "logo-horizontal.png")), format: "png" as const };
 
 const s = StyleSheet.create({
   page: {

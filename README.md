@@ -19,8 +19,8 @@ previous one.
 | 2     | Database schema (all modules)                       | ✅ Done |
 | 3     | Login, roles, permissions, seed accounts            | ✅ Done |
 | 4     | App shell, role dashboards, calendar, announcements | ✅ Done |
-| 5     | HR core: employees, probation, 201 files            | ⏳ Next |
-| 6     | Timekeeping and leave                               | —       |
+| 5     | HR core: employees, probation, 201 files            | ✅ Done |
+| 6     | Timekeeping and leave                               | ⏳ Next |
 | 7     | Semi-monthly payroll engine                         | —       |
 | 7B    | CPPMI's current payroll method, real employees      | —       |
 | 7C    | Payslip PDFs and envelope print pack                | —       |
@@ -31,6 +31,16 @@ previous one.
 | 12    | Applicator self-service PWA                         | —       |
 | 13    | Reports, automations, extras                        | —       |
 | 14    | Security review, testing, go-live                   | —       |
+
+## What works so far
+
+- **Sign-in and roles** (Stage 3): Admin, Engineering, IT admin and Employee logins; permissions
+  are data, 2FA, lockout, password reset.
+- **Dashboards and shell** (Stage 4): role dashboards (Admin's built around the company
+  calendar), search (Ctrl+K), quick add, notifications, announcements with read receipts.
+- **HR core** (Stage 5): CPPMI's 23 employees, 201 files with encrypted government IDs,
+  probation tracking and evaluations, employment changes, separation, documents (COE,
+  regularization notices), CSV/Excel import and export, org chart, change requests.
 
 ## Try it (development logins)
 

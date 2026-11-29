@@ -42,7 +42,7 @@ const hash = (pw: string) =>
 
 /**
  * Development logins (docs/pinta/PRODUCT.md), linked to real CPPMI employees.
- * IT_ADMIN is a non-employee account: CPPMI has no IT employee yet.
+ * IT_ADMIN is a login with no 201 record (named Chantal Flor, per CPPMI).
  * Change the domain to CPPMI's real one before go-live.
  */
 const SEED_USERS = [
@@ -58,7 +58,7 @@ const SEED_USERS = [
     email: "engineering@pinta.cppmi.local",
     username: "engineering",
     password: "Pinta-Eng-2026!",
-    employeeNo: "201404",
+    employeeNo: "202232",
   },
   {
     roleKey: "IT_ADMIN",
@@ -66,7 +66,7 @@ const SEED_USERS = [
     username: "itadmin",
     password: "Pinta-IT-2026!",
     employeeNo: null,
-    name: "IT Administrator",
+    name: "Chantal Flor",
   },
   {
     roleKey: "APPLICATOR",

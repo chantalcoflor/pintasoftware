@@ -27,6 +27,8 @@ export default async function TemplatesPage() {
           <Card key={key}>
             <CardContent className="py-5">
               <TemplateEditor
+                // Remount when the saved text changes (e.g. after "Reset to default")
+                key={body}
                 templateKey={key}
                 name={t.name}
                 body={body}

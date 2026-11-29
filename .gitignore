@@ -36,3 +36,4 @@ src/generated/
 # Local screenshot/probe scripts
 .probe*.mjs
 .verify*.ts
+tests/e2e/.run-start

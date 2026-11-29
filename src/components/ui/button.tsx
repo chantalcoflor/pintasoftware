@@ -1,3 +1,4 @@
+import * as React from "react";
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
@@ -47,10 +48,21 @@ function Button({
   nativeButton,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  // A `render` element that isn't a <button> (e.g. a Next <Link>) keeps link semantics.
+  // A `render` element that isn't a <button> (e.g. a Next <Link>) keeps link semantics:
+  // render it directly instead of through Base UI, which would add role="button".
   const isNative =
     nativeButton ??
     (!render || (typeof render === "object" && "type" in render && render.type === "button"));
+  if (!isNative && React.isValidElement<Record<string, unknown>>(render)) {
+    const own = render.props;
+    return React.cloneElement(render, {
+      ...(props as Record<string, unknown>),
+      ...own,
+      "data-slot": "button",
+      className: cn(buttonVariants({ variant, size, className }), own.className as string | undefined),
+      children: (own.children as React.ReactNode) ?? props.children,
+    });
+  }
   return (
     <ButtonPrimitive
       data-slot="button"

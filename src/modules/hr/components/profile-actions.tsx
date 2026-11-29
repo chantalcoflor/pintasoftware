@@ -269,8 +269,8 @@ export function ProfileActions({
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>Status</Label>
+            <label className="block space-y-1.5">
+              <span className="flex items-center gap-2 text-sm leading-none font-medium">Status</span>
               <select
                 className={selectCls}
                 value={form.status ?? ""}
@@ -281,9 +281,9 @@ export function ProfileActions({
                 <option value="CONTRACTUAL">Contractual</option>
                 <option value="PROJECT_BASED">Project-based</option>
               </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Department</Label>
+            </label>
+            <label className="block space-y-1.5">
+              <span className="flex items-center gap-2 text-sm leading-none font-medium">Department</span>
               <select
                 className={selectCls}
                 value={form.departmentId ?? ""}
@@ -296,9 +296,9 @@ export function ProfileActions({
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Position</Label>
+            </label>
+            <label className="block space-y-1.5 sm:col-span-2">
+              <span className="flex items-center gap-2 text-sm leading-none font-medium">Position</span>
               <select
                 className={selectCls}
                 value={form.positionId ?? ""}
@@ -311,11 +311,11 @@ export function ProfileActions({
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
             {employee.payBasis !== null ? (
               <>
-                <div className="space-y-1.5">
-                  <Label>Pay basis</Label>
+                <label className="block space-y-1.5">
+                  <span className="flex items-center gap-2 text-sm leading-none font-medium">Pay basis</span>
                   <select
                     className={selectCls}
                     value={form.payBasis ?? ""}
@@ -326,34 +326,34 @@ export function ProfileActions({
                     <option value="DAILY">Daily</option>
                     <option value="MONTHLY">Monthly</option>
                   </select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>New rate (₱)</Label>
+                </label>
+                <label className="block space-y-1.5">
+                  <span className="flex items-center gap-2 text-sm leading-none font-medium">New rate (₱)</span>
                   <Input
                     inputMode="decimal"
                     value={form.rate ?? ""}
                     onChange={(e) => set("rate", e.target.value)}
                     disabled={!form.payBasis}
                   />
-                </div>
+                </label>
               </>
             ) : null}
-            <div className="space-y-1.5">
-              <Label>Effective date</Label>
+            <label className="block space-y-1.5">
+              <span className="flex items-center gap-2 text-sm leading-none font-medium">Effective date</span>
               <Input
                 type="date"
                 value={form.effectiveDate ?? today}
                 onChange={(e) => set("effectiveDate", e.target.value)}
               />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Reason</Label>
+            </label>
+            <label className="block space-y-1.5 sm:col-span-2">
+              <span className="flex items-center gap-2 text-sm leading-none font-medium">Reason</span>
               <Textarea
                 value={form.reason ?? ""}
                 onChange={(e) => set("reason", e.target.value)}
                 placeholder="e.g. Promotion after annual review"
               />
-            </div>
+            </label>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={close}>
@@ -395,8 +395,8 @@ export function ProfileActions({
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Reason</Label>
+            <label className="block space-y-1.5 sm:col-span-2">
+              <span className="flex items-center gap-2 text-sm leading-none font-medium">Reason</span>
               <select
                 className={selectCls}
                 value={form.reason ?? "RESIGNATION"}
@@ -409,30 +409,30 @@ export function ProfileActions({
                 <option value="RETIREMENT">Retirement</option>
                 <option value="DECEASED">Deceased</option>
               </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Last working day</Label>
+            </label>
+            <label className="block space-y-1.5">
+              <span className="flex items-center gap-2 text-sm leading-none font-medium">Last working day</span>
               <Input
                 type="date"
                 value={form.lastWorkingDay ?? today}
                 onChange={(e) => set("lastWorkingDay", e.target.value)}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Notice received / served</Label>
+            </label>
+            <label className="block space-y-1.5">
+              <span className="flex items-center gap-2 text-sm leading-none font-medium">Notice received / served</span>
               <Input
                 type="date"
                 value={form.notice ?? ""}
                 onChange={(e) => set("notice", e.target.value)}
               />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Remarks</Label>
+            </label>
+            <label className="block space-y-1.5 sm:col-span-2">
+              <span className="flex items-center gap-2 text-sm leading-none font-medium">Remarks</span>
               <Textarea
                 value={form.remarks ?? ""}
                 onChange={(e) => set("remarks", e.target.value)}
               />
-            </div>
+            </label>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={close}>
@@ -724,14 +724,14 @@ export function EvaluationForm({ employeeId, today }: { employeeId: string; toda
   return (
     <div className="space-y-4 rounded-xl border p-4">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1.5">
-          <Label>Evaluation</Label>
+        <label className="block space-y-1.5">
+          <span className="flex items-center gap-2 text-sm leading-none font-medium">Evaluation</span>
           <select className={selectCls} value={month} onChange={(e) => setMonth(e.target.value)}>
             <option value="3">Month 3</option>
             <option value="5">Month 5</option>
             <option value="6">Final (month 6)</option>
           </select>
-        </div>
+        </label>
         <p className="pb-2 text-sm text-muted-foreground">
           Average: {avg ? avg.toFixed(2) : "—"} / 5
         </p>
@@ -763,14 +763,14 @@ export function EvaluationForm({ employeeId, today }: { employeeId: string; toda
         placeholder="Comments, strengths and areas to improve"
       />
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1.5">
-          <Label>Recommendation</Label>
+        <label className="block space-y-1.5">
+          <span className="flex items-center gap-2 text-sm leading-none font-medium">Recommendation</span>
           <select className={selectCls} value={rec} onChange={(e) => setRec(e.target.value)}>
             <option value="">—</option>
             <option value="REGULARIZE">Regularize</option>
             <option value="DO_NOT_REGULARIZE">Do not regularize</option>
           </select>
-        </div>
+        </label>
         <Button
           disabled={pending || Object.keys(scores).length < PROBATION_CRITERIA.length}
           onClick={() =>

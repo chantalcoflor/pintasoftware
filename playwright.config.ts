@@ -10,6 +10,8 @@ export default defineConfig({
   // One worker: tests share the seeded accounts in the local database.
   workers: 1,
   timeout: 120_000,
+  // The dev server compiles each page on first visit; give assertions room for that.
+  expect: { timeout: 15_000 },
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {

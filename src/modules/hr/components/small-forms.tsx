@@ -192,10 +192,7 @@ export function TemplateEditor({
           variant="ghost"
           disabled={pending}
           onClick={() =>
-            run(
-              () => saveTemplateAction(templateKey, null),
-              () => window.location.reload(),
-            )
+            run(() => saveTemplateAction(templateKey, null))
           }
         >
           Reset to default

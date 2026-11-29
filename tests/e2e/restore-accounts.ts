@@ -3,6 +3,8 @@
  * development logins back to "must change password at first sign-in". Local DB only.
  */
 import { PrismaPg } from "@prisma/adapter-pg";
+import { existsSync, readFileSync } from "node:fs";
+
 import { config } from "dotenv";
 
 import { PrismaClient } from "../../src/generated/prisma/client";
@@ -30,6 +32,63 @@ async function restore() {
       }
     }
     await db.leaveRequest.deleteMany({ where: { reason: E2E_LEAVE_REASON } });
+    // Records the run created (punches, timesheets, time requests, kiosks, leave).
+    const startFile = "tests/e2e/.run-start";
+    if (existsSync(startFile)) {
+      const since = new Date(readFileSync(startFile, "utf8").trim());
+      const created = { createdAt: { gte: since } };
+      await db.attendanceLog.deleteMany({ where: created });
+      await db.timesheet.deleteMany({ where: created });
+      await db.timesheet.updateMany({ where: { updatedAt: { gte: since }, lockedAt: { gte: since } }, data: { lockedAt: null, status: "DRAFT", approvedById: null, approvedAt: null } });
+      await db.overtimeRequest.deleteMany({ where: created });
+      await db.officialBusiness.deleteMany({ where: created });
+      await db.scheduleChange.deleteMany({ where: created });
+      await db.punchCorrection.deleteMany({ where: created });
+      await db.kioskDevice.deleteMany({ where: created });
+      // Accounting test data (journal lines cascade with their entry)
+      await db.payment.deleteMany({ where: created });
+      await db.invoice.deleteMany({ where: created });
+      await db.bill.deleteMany({ where: created });
+      await db.vendor.deleteMany({ where: { ...created, name: { startsWith: "E2E" } } });
+      await db.expenseClaim.deleteMany({ where: created });
+      await db.journalEntry.deleteMany({ where: created });
+      await db.accountingPeriodLock.deleteMany({ where: created });
+      await db.calendarEvent.deleteMany({ where: { ...created, sourceType: "Remittance" } });
+      await db.remittance.deleteMany({ where: created });
+      await db.ledgerAccount.deleteMany({ where: { ...created, name: { startsWith: "E2E" } } });
+      await db.customer.deleteMany({ where: { ...created, name: { startsWith: "E2E" } } });
+      // Payroll test runs (payslips and lines cascade with the run)
+      await db.loanLedgerEntry.deleteMany({ where: created });
+      await db.adjustment.deleteMany({ where: created });
+      await db.payrollRun.deleteMany({ where: created });
+      await db.payrollPeriod.deleteMany({ where: { ...created, runs: { none: {} } } });
+      await db.thirteenthMonthRun.deleteMany({ where: created });
+      await db.notification.deleteMany({ where: { ...created, title: { startsWith: "Your payslip" } } });
+      // The payroll test toggles the approval rule; leave it at the seeded default
+      await db.setting.updateMany({ where: { key: "payroll.requireSecondApprover", updatedAt: { gte: since } }, data: { value: false } });
+      // The payroll test ticks one dashboard question; put it back
+      const oq = await db.setting.findUnique({ where: { key: "payroll.openQuestions.resolved" } });
+      if (oq && oq.updatedAt >= since && Array.isArray(oq.value)) {
+        await db.setting.update({ where: { key: oq.key }, data: { value: (oq.value as string[]).filter((x) => x !== "printer-paper") } });
+      }
+      const leaves = await db.leaveRequest.findMany({ where: { ...created, reason: { startsWith: "E2E" } } });
+      for (const l of leaves) {
+        const year = l.startDate.getUTCFullYear();
+        const field = l.status === "APPROVED" ? "used" : l.status === "PENDING" || l.status === "SUPERVISOR_APPROVED" ? "pending" : null;
+        if (field) await db.leaveBalance.updateMany({ where: { employeeId: l.employeeId, leaveTypeId: l.leaveTypeId, year }, data: { [field]: { decrement: l.days } } });
+      }
+      await db.leaveRequest.deleteMany({ where: { id: { in: leaves.map((l) => l.id) } } });
+      await db.user.updateMany({ where: { email: { in: Object.values(E2E_ACCOUNTS).map((a) => a.email) } }, data: { kioskPinHash: null } });
+    }
+    // Data created by the click-through tests is always prefixed "E2E".
+    const e2eEmployees = await db.employee.findMany({ where: { lastName: { startsWith: "E2E" } }, select: { id: true } });
+    const ids = e2eEmployees.map((e) => e.id);
+    await db.user.deleteMany({ where: { employeeId: { in: ids } } });
+    await db.employee.deleteMany({ where: { id: { in: ids } } });
+    await db.announcement.deleteMany({ where: { title: { startsWith: "E2E" } } });
+    await db.calendarEvent.deleteMany({ where: { title: { startsWith: "E2E" } } });
+    await db.profileChangeRequest.deleteMany({ where: { reason: { startsWith: "E2E" } } });
+    await db.notification.deleteMany({ where: { OR: [{ title: { contains: "E2E" } }, { body: { contains: "E2E" } }] } });
     await db.user.updateMany({
       where: { email: { in: Object.values(E2E_ACCOUNTS).map((a) => a.email) } },
       data: { mustChangePassword: true },
