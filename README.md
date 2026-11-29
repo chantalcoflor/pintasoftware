@@ -21,10 +21,10 @@ previous one.
 | 4     | App shell, role dashboards, calendar, announcements | ✅ Done |
 | 5     | HR core: employees, probation, 201 files            | ✅ Done |
 | 6     | Timekeeping and leave                               | ✅ Done |
-| 7     | Semi-monthly payroll engine                         | ⏳ Next |
-| 7B    | CPPMI's current payroll method, real employees      | —       |
-| 7C    | Payslip PDFs and envelope print pack                | —       |
-| 8     | Accounting (light double-entry)                     | —       |
+| 7     | Semi-monthly payroll engine                         | ✅ Done |
+| 7B    | CPPMI's current payroll method, real employees      | ✅ Done |
+| 7C    | Payslip PDFs and envelope print pack                | ✅ Done |
+| 8     | Accounting (light double-entry)                     | ⏳ Next |
 | 9     | Website integration and unified inbox               | —       |
 | 10    | Engineering, production and inventory               | —       |
 | 11    | IT admin console                                    | —       |
@@ -45,6 +45,13 @@ previous one.
   biometric CSV import, overtime / missed-punch / official-business / schedule-change requests,
   timesheets computed per day, leave filing with live balance preview, half days, approvals,
   team calendar, balances and SIL entitlement.
+- **Payroll** (Stages 7, 7B, 7C): semi-monthly runs (cut-off A 26th–10th paid 15th, B 11th–25th
+  paid 30th) from timesheets into a spreadsheet-like attendance grid (paste from Excel, Excel
+  import), compliant and legacy (CPPMI workbook) methods side by side, golden test that
+  reproduces the June 2026 workbook to the centavo, loans and cash-advance ledger, adjustments,
+  approve → paid → lock, payslip PDFs (176 × 81 mm, three per A4 sheet with cut lines), ZIP of
+  single slips, release sheet, cash breakdown by bills, payroll register, monthly payroll and
+  remittance reports, 13th month (December–November window), self-service payslips.
 
 ## Try it (development logins)
 

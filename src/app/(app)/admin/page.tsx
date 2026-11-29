@@ -21,6 +21,8 @@ import { HeadcountChart } from "@/modules/dashboard/components/headcount-chart";
 import { DashboardHeader } from "@/modules/dashboard/components/page-header";
 import { PendingLeavesTable } from "@/modules/dashboard/components/pending-leaves";
 import { TaskList } from "@/modules/dashboard/components/task-list";
+import { OpenQuestionsList } from "@/modules/payroll/components/open-questions-card";
+import { OPEN_QUESTIONS_KEY, PAYROLL_OPEN_QUESTIONS } from "@/modules/payroll/open-questions";
 import {
   CelebrationsCard,
   EmptyState,
@@ -48,6 +50,8 @@ function CardLink({ href, children }: { href: string; children: React.ReactNode 
 export default async function AdminHome() {
   const { user } = await requireUser({ permission: "hr.manage", path: "/admin" });
   const today = toManilaYmd();
+  const resolved = ((await db.setting.findUnique({ where: { key: OPEN_QUESTIONS_KEY } }))?.value as string[] | undefined) ?? [];
+  const openQuestions = PAYROLL_OPEN_QUESTIONS.filter((q) => !resolved.includes(q.id));
   const [kpis, leaves, headcount, turnover, probation, tasks] = await Promise.all([
     getAdminKpis(),
     getPendingLeaves(),
@@ -187,6 +191,20 @@ export default async function AdminHome() {
               <PendingLeavesTable leaves={leaves} compact />
             </CardContent>
           </Card>
+
+          {openQuestions.length ? (
+            <Card id="payroll-questions">
+              <CardHeader>
+                <CardTitle>Payroll decisions to make</CardTitle>
+                <CardDescription>
+                  {openQuestions.length} open. Tick each one when CPPMI has decided; details in Payroll settings.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="max-h-[320px] overflow-y-auto">
+                <OpenQuestionsList items={openQuestions.map((q) => ({ id: q.id, text: q.text }))} />
+              </CardContent>
+            </Card>
+          ) : null}
 
           <Card>
             <CardHeader>

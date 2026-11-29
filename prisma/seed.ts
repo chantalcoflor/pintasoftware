@@ -324,6 +324,9 @@ async function seedSettings() {
     "payroll.contributionSplit": "LEGACY_CPPMI",
     "payroll.withholdingMethod": "PER_CUTOFF",
     "payroll.engineMode": "COMPLIANT",
+    "payroll.thirteenthWindow": "DEC_NOV",
+    "payroll.requireSecondApprover": false,
+    "payroll.legacyPhilhealthBps": 450,
     "leave.supervisorApproval": false,
     "leave.conflictThreshold": 3,
     "timekeeping.plantGeofence": { lat: 14.3167, lng: 120.7667, radiusM: 300, confirm: true },
@@ -337,6 +340,47 @@ async function seedSettings() {
   }
 }
 
+/** CPPMI payslip lines in payslip order (docs: Stage 7B). Methods describe the engine step. */
+const PAY_COMPONENTS = [
+  { code: "BASIC", label: "Basic salary", kind: "EARNING", method: "HOURS_X_RATE", isBasic: true },
+  { code: "ALLOWANCE", label: "Allowance", kind: "EARNING", method: "HOURS_X_AMOUNT" },
+  { code: "OT", label: "Overtime", kind: "EARNING", method: "HOURS_X_RATE_X_MULTIPLIER" },
+  { code: "SLVL", label: "SL/VL", kind: "EARNING", method: "HOURS_X_RATE", isBasic: true },
+  { code: "LOAD", label: "Load allowance", kind: "EARNING", method: "FIXED" },
+  { code: "REG_HOLIDAY", label: "Regular holiday", kind: "EARNING", method: "HOURS_X_RATE", isBasic: true },
+  { code: "TRANSPO", label: "Transpo", kind: "EARNING", method: "FIXED" },
+  { code: "ADJ", label: "Adjustment", kind: "EARNING", method: "FIXED" },
+  { code: "PAGIBIG", label: "Pag-IBIG (HDMF)", kind: "DEDUCTION", method: "TABLE_LOOKUP", cutoff: "A" },
+  { code: "WTAX", label: "Withholding tax", kind: "DEDUCTION", method: "TABLE_LOOKUP" },
+  { code: "WATER", label: "Water", kind: "DEDUCTION", method: "FIXED", cutoff: "B" },
+  { code: "SSS", label: "SSS", kind: "DEDUCTION", method: "TABLE_LOOKUP", cutoff: "B" },
+  { code: "PHILHEALTH", label: "PhilHealth", kind: "DEDUCTION", method: "PERCENT_OF_BASE", cutoff: "B" },
+  { code: "CASH_ADVANCE", label: "Cash advance", kind: "DEDUCTION", method: "LEDGER" },
+  { code: "SSS_LOAN", label: "SSS loan", kind: "DEDUCTION", method: "LEDGER" },
+  { code: "PAGIBIG_LOAN", label: "Pag-IBIG loan", kind: "DEDUCTION", method: "LEDGER", cutoff: "B" },
+  { code: "CARRY_IN", label: "Balance from last cut-off", kind: "DEDUCTION", method: "FIXED" },
+  { code: "SSS_ER", label: "SSS (employer)", kind: "EMPLOYER", method: "TABLE_LOOKUP", cutoff: "B", showOnPayslip: false },
+  { code: "PHILHEALTH_ER", label: "PhilHealth (employer)", kind: "EMPLOYER", method: "PERCENT_OF_BASE", cutoff: "B", showOnPayslip: false },
+  { code: "PAGIBIG_ER", label: "Pag-IBIG (employer)", kind: "EMPLOYER", method: "TABLE_LOOKUP", cutoff: "A", showOnPayslip: false },
+] as const;
+
+async function seedPayComponents() {
+  let order = 10;
+  for (const c of PAY_COMPONENTS) {
+    const data = {
+      label: c.label,
+      kind: c.kind,
+      method: c.method,
+      cutoff: ("cutoff" in c ? c.cutoff : "BOTH") as "A" | "B" | "BOTH",
+      payslipOrder: order,
+      showOnPayslip: "showOnPayslip" in c ? c.showOnPayslip : true,
+      isBasic: "isBasic" in c ? c.isBasic : false,
+    };
+    await db.payComponent.upsert({ where: { code: c.code }, create: { code: c.code, ...data }, update: data });
+    order += 10;
+  }
+}
+
 async function main() {
   // Refuse to run without CPPMI's real employee file; never invent people.
   readEmployeeFile();
@@ -344,6 +388,7 @@ async function main() {
   await seedAuth();
   const org = await seedOrg();
   await seedRates();
+  await seedPayComponents();
   await seedLeaveTypes();
   await seedAccounts();
   await seedSettings();
