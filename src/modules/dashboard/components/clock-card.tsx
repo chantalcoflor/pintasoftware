@@ -2,12 +2,13 @@
 
 import { Loader2, LogIn, LogOut, MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useSyncExternalStore, useTransition } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { punchAction } from "@/modules/timekeeping/actions";
+import { queuedPunches, queuePunch, removeQueued } from "@/modules/timekeeping/offline-queue";
 
 /** One-second ticker for the live clock. */
 function subscribeClock(onTick: () => void) {
@@ -43,10 +44,40 @@ export function ClockCard({
     () => 0,
   );
   const now = nowMs ? new Date(nowMs) : null;
+  const [queued, setQueued] = useState(0);
+
+  // Sync punches saved while offline, keeping their device time.
+  useEffect(() => {
+    const flush = async () => {
+      if (!navigator.onLine) return;
+      const list = await queuedPunches().catch(() => []);
+      for (const q of list) {
+        const r = await punchAction({ type: q.type, deviceTime: q.deviceTime, lat: q.lat, lng: q.lng, accuracyM: q.accuracyM }).catch(() => null);
+        if (r) await removeQueued(q.id!);
+        if (r && !r.ok) toast.error("error" in r ? r.error : "A queued punch was rejected.");
+      }
+      const left = (await queuedPunches().catch(() => [])).length;
+      setQueued(left);
+      if (list.length && !left) {
+        toast.success(`${list.length} offline punch(es) synced`);
+        router.refresh();
+      }
+    };
+    void flush();
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+  }, [router]);
 
   const punch = () =>
     start(async () => {
       const pos = await getPosition();
+      const coords = pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracyM: Math.round(pos.coords.accuracy) } : {};
+      if (!navigator.onLine) {
+        await queuePunch({ type: clockedIn ? "OUT" : "IN", deviceTime: new Date().toISOString(), ...coords });
+        setQueued((n) => n + 1);
+        toast.info("You're offline. The punch is saved on this phone and will sync when you're back online.");
+        return;
+      }
       const r = await punchAction({
         type: clockedIn ? "OUT" : "IN",
         ...(pos
@@ -86,6 +117,7 @@ export function ClockCard({
           </p>
           <p className="mt-1 flex items-center justify-center gap-1 text-xs text-white/60 sm:justify-start">
             <MapPin className="size-3.5" />
+            {queued ? `${queued} punch(es) waiting to sync · ` : ""}
             {lastPunch
               ? `${lastPunch.type === "IN" ? "In" : "Out"} at ${new Date(lastPunch.at).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" })}${lastPunch.site ? ` · ${lastPunch.site}` : ""}`
               : "Not clocked in yet today"}

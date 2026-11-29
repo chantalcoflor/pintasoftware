@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { formatManila } from "@/lib/dates";
 import { notify } from "@/lib/notify";
 
+import { markLeaveOnTimesheets } from "./service";
+
 /**
  * Decide one leave request. Approval moves the days from `pending` to `used`
  * on the balance; denial releases `pending`. Approved leave shows on the
@@ -67,6 +69,7 @@ export async function decideLeave(
     );
     return before;
   });
+  if (decision === "APPROVED") await markLeaveOnTimesheets(leaveId);
   const userId = leave.employee.user?.id;
   if (userId) {
     const range =

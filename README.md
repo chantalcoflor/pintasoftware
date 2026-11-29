@@ -20,8 +20,8 @@ previous one.
 | 3     | Login, roles, permissions, seed accounts            | ✅ Done |
 | 4     | App shell, role dashboards, calendar, announcements | ✅ Done |
 | 5     | HR core: employees, probation, 201 files            | ✅ Done |
-| 6     | Timekeeping and leave                               | ⏳ Next |
-| 7     | Semi-monthly payroll engine                         | —       |
+| 6     | Timekeeping and leave                               | ✅ Done |
+| 7     | Semi-monthly payroll engine                         | ⏳ Next |
 | 7B    | CPPMI's current payroll method, real employees      | —       |
 | 7C    | Payslip PDFs and envelope print pack                | —       |
 | 8     | Accounting (light double-entry)                     | —       |
@@ -41,6 +41,10 @@ previous one.
 - **HR core** (Stage 5): CPPMI's 23 employees, 201 files with encrypted government IDs,
   probation tracking and evaluations, employment changes, separation, documents (COE,
   regularization notices), CSV/Excel import and export, org chart, change requests.
+- **Timekeeping and leave** (Stage 6): clock in/out with offline queue, kiosk mode with PINs,
+  biometric CSV import, overtime / missed-punch / official-business / schedule-change requests,
+  timesheets computed per day, leave filing with live balance preview, half days, approvals,
+  team calendar, balances and SIL entitlement.
 
 ## Try it (development logins)
 
