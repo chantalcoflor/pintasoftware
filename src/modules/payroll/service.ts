@@ -4,6 +4,7 @@ import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { compareYmd, cutoffFor, cutoffFromCode, dayOfWeek, eachDay, toManilaYmd, type CutoffHalf, type Ymd } from "@/lib/dates";
 import { notify } from "@/lib/notify";
+import { postPayrollApproval, postPayrollPayment, reverseSource } from "@/modules/accounting/service";
 import type { Prisma } from "@/generated/prisma/client";
 
 import {
@@ -171,7 +172,7 @@ export async function createRun(code: string, mode: "LEGACY" | "COMPLIANT", acto
     const r = await tx.payrollRun.create({ data: { periodId: period.id, mode, attendance: attendance as object, headcount: emps.length } });
     await audit({ actorId, action: "CREATE", entity: "PayrollRun", entityId: r.id, after: { code, mode } }, tx);
     return r;
-  });
+  }, { timeout: 60_000, maxWait: 10_000 });
   return run;
 }
 
@@ -209,7 +210,7 @@ export async function updateAttendanceRows(runId: string, patches: Record<string
       const { base: _a, ...after } = c.after;
       await audit({ actorId, action: "UPDATE", entity: "PayrollRun.attendance", entityId: `${runId}:${c.employeeId}`, before, after }, tx);
     }
-  });
+  }, { timeout: 60_000, maxWait: 10_000 });
   return changes.length;
 }
 
@@ -465,9 +466,11 @@ export async function approveRun(runId: string, actorId: string) {
   }
   await db.$transaction(async (tx) => {
     await tx.payrollRun.update({ where: { id: runId }, data: { status: "APPROVED", approvedAt: new Date(), approvedById: actorId } });
+    // Stage 8: accrue the payroll in the ledger
+    await postPayrollApproval(runId, actorId, tx);
     await tx.payrollPeriod.update({ where: { id: run.periodId }, data: { status: "APPROVED" } });
     await audit({ actorId, action: "APPROVE", entity: "PayrollRun", entityId: runId, before: { status: run.status }, after: { status: "APPROVED" } }, tx);
-  });
+  }, { timeout: 60_000, maxWait: 10_000 });
 }
 
 export async function reopenRun(runId: string, actorId: string) {
@@ -475,9 +478,10 @@ export async function reopenRun(runId: string, actorId: string) {
   if (run.status !== "APPROVED") throw new PayrollError("Only an approved, unpaid run can go back to draft.");
   await db.$transaction(async (tx) => {
     await tx.payrollRun.update({ where: { id: runId }, data: { status: "COMPUTED", approvedAt: null, approvedById: null } });
+    await reverseSource("PAYROLL", runId, "payroll sent back for changes", actorId, tx);
     await tx.payrollPeriod.update({ where: { id: run.periodId }, data: { status: "COMPUTED" } });
     await audit({ actorId, action: "UPDATE", entity: "PayrollRun", entityId: runId, before: { status: "APPROVED" }, after: { status: "COMPUTED" } }, tx);
-  });
+  }, { timeout: 60_000, maxWait: 10_000 });
 }
 
 /** Mark paid: post loan deductions to the ledger, release payslips, tell employees. */
@@ -511,6 +515,7 @@ export async function markPaid(runId: string, actorId: string, actualPayDate?: Y
         }
       }
       await tx.payslip.updateMany({ where: { runId }, data: { releasedAt: new Date() } });
+      await postPayrollPayment(runId, payDate, actorId, tx);
       await tx.payrollRun.update({ where: { id: runId }, data: { status: "PAID", paidAt: new Date(), actualPayDate: date(payDate) } });
       await tx.payrollPeriod.update({ where: { id: run.periodId }, data: { status: "PAID" } });
       await audit({ actorId, action: "UPDATE", entity: "PayrollRun", entityId: runId, before: { status: "APPROVED" }, after: { status: "PAID", payDate } }, tx);
@@ -532,7 +537,7 @@ export async function lockRun(runId: string, actorId: string) {
       data: { lockedAt: new Date() },
     });
     await audit({ actorId, action: "UPDATE", entity: "PayrollRun", entityId: runId, before: { status: "PAID" }, after: { status: "LOCKED" } }, tx);
-  });
+  }, { timeout: 60_000, maxWait: 10_000 });
 }
 
 // ── Loans ───────────────────────────────────────────────────────────────────

@@ -101,6 +101,13 @@ test("payroll run end to end, payslip visible to the employee", async ({ page, b
   await expect(page.getByText(/Run locked/)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Locked");
 
+  // Stage 8: approval and payment posted balanced journal entries
+  await page.goto("/admin/accounting?tab=journal&from=2020-01-01&to=2099-12-31");
+  await expect(page.getByText(/Payroll \d{4}-\d{2}-[AB] \(accrual\)/).first()).toBeVisible();
+  await expect(page.getByText(/Payroll \d{4}-\d{2}-[AB] \(paid\)/).first()).toBeVisible();
+  await page.goto("/admin/accounting?tab=reports&report=tb&from=2020-01-01&to=2099-12-31");
+  await expect(page.getByText(/out of balance/)).toHaveCount(0);
+
   // The run shows on the list
   await page.goto("/admin/payroll");
   await expect(page.getByRole("row").filter({ hasText: "Locked" }).first()).toBeVisible();

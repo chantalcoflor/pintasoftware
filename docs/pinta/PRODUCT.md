@@ -141,6 +141,7 @@ SUPERVISOR, WAREHOUSE) can be added without auth-layer code changes.
 | Employees and 201 files               | ✓                      | R (crew list only)          | R (no salary)       | Own                           |
 | Payroll, payslips                     | ✓                      | —                           | —                   | Own payslips                  |
 | Accounting                            | ✓                      | —                           | —                   | —                             |
+| Expense claims                        | ✓ approve, reimburse   | File own                    | File own            | File own                      |
 | Leave approvals                       | ✓                      | Approve own crew (optional) | —                   | File own                      |
 | Attendance                            | ✓                      | R (crew)                    | —                   | Own clock in/out              |
 | Announcements                         | ✓ post to all          | Post to own department      | Post system notices | Read                          |

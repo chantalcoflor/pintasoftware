@@ -36,6 +36,7 @@ export const NAV: NavGroup[] = [
       { title: "Attendance", href: "/me/attendance", icon: "Clock", permission: "me.attendance" },
       { title: "Leave", href: "/me/leave", icon: "Plane", permission: "me.leave" },
       { title: "Payslips", href: "/me/payslips", icon: "ReceiptText", permission: "me.payslips" },
+      { title: "Expenses", href: "/me/expenses", icon: "Wallet", permission: "me.expenses" },
       { title: "My jobs", href: "/me/jobs", icon: "HardHat", permission: "me.jobs" },
     ],
   },
@@ -144,6 +145,7 @@ export const NAV: NavGroup[] = [
         icon: "ReceiptText",
         permission: "me.payslips",
       },
+      { title: "My expenses", href: "/me/expenses", icon: "Wallet", permission: "me.expenses" },
     ],
   },
   {

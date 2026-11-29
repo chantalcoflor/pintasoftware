@@ -24,8 +24,8 @@ previous one.
 | 7     | Semi-monthly payroll engine                         | ✅ Done |
 | 7B    | CPPMI's current payroll method, real employees      | ✅ Done |
 | 7C    | Payslip PDFs and envelope print pack                | ✅ Done |
-| 8     | Accounting (light double-entry)                     | ⏳ Next |
-| 9     | Website integration and unified inbox               | —       |
+| 8     | Accounting (light double-entry)                     | ✅ Done |
+| 9     | Website integration and unified inbox               | ⏳ Next |
 | 10    | Engineering, production and inventory               | —       |
 | 11    | IT admin console                                    | —       |
 | 12    | Applicator self-service PWA                         | —       |
@@ -52,6 +52,11 @@ previous one.
   approve → paid → lock, payslip PDFs (176 × 81 mm, three per A4 sheet with cut lines), ZIP of
   single slips, release sheet, cash breakdown by bills, payroll register, monthly payroll and
   remittance reports, 13th month (December–November window), self-service payslips.
+- **Accounting** (Stage 8): light double-entry ledger with an editable chart of accounts;
+  payroll approval and payment post themselves; invoices and bills with payments; employee
+  expense claims with receipts; remittance tracker (SSS, PhilHealth, Pag-IBIG, BIR 1601-C) with
+  deadlines on the calendar; trial balance, income statement, balance sheet, general ledger,
+  Excel and CSV exports; month close.
 
 ## Try it (development logins)
 
