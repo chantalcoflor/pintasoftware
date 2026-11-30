@@ -324,6 +324,11 @@ async function seedSettings() {
     "payroll.contributionSplit": "LEGACY_CPPMI",
     "payroll.withholdingMethod": "PER_CUTOFF",
     "payroll.engineMode": "COMPLIANT",
+    "crm.vatMode": "INCLUSIVE",
+    "crm.vatRateBps": 1200,
+    "crm.discountApprovalBps": 1000,
+    "inventory.poApprovalCentavos": 5_000_000,
+    "website.catalogWrite": false,
     "payroll.thirteenthWindow": "DEC_NOV",
     "payroll.requireSecondApprover": false,
     "payroll.legacyPhilhealthBps": 450,
@@ -389,6 +394,12 @@ async function main() {
   const org = await seedOrg();
   await seedRates();
   await seedPayComponents();
+  for (const w of [
+    { code: "PLANT", name: "Plant warehouse", kind: "WAREHOUSE" },
+    { code: "PROD", name: "Production", kind: "PRODUCTION" },
+    { code: "TRUCK", name: "Truck / site", kind: "SITE" },
+  ])
+    await db.warehouse.upsert({ where: { code: w.code }, create: w, update: {} });
   await seedLeaveTypes();
   await seedAccounts();
   await seedSettings();

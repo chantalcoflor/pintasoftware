@@ -27,8 +27,32 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       ...upload.leaveRequests.map((l) => l.employeeId),
       ...(upload.employeePhoto ? [upload.employeePhoto.id] : []),
     ];
+    // Module files by storage folder: inbox/…, quotations/…, inspections/…, jobs/<jobId>/…,
+    // purchase-orders/…, expenses/<employeeId>/…, remittances/…
+    const folder = upload.storageKey.split("/");
+    const byFolder = async () => {
+      switch (folder[0]) {
+        case "inbox":
+        case "quotations":
+          return can(user, "inbox.view") || can(user, "crm.view");
+        case "inspections":
+          return can(user, "ops.view") || can(user, "crm.view");
+        case "jobs":
+          if (can(user, "ops.view")) return true;
+          return Boolean(user.employeeId && folder[1] && (await db.jobAssignment.findFirst({ where: { jobOrderId: folder[1], employeeId: user.employeeId } })));
+        case "purchase-orders":
+          return can(user, "inventory.view") || can(user, "accounting.view");
+        case "expenses":
+          return can(user, "accounting.view") || folder[1] === user.employeeId;
+        case "remittances":
+          return can(user, "accounting.view");
+        default:
+          return false;
+      }
+    };
     const allowed =
       upload.ownerId === user.id ||
+      (await byFolder()) ||
       (user.employeeId !== null && relatedEmployees.includes(user.employeeId)) ||
       can(user, "hr.manage") ||
       (upload.sensitivity === "NORMAL" &&

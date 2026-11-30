@@ -148,7 +148,8 @@ SUPERVISOR, WAREHOUSE) can be added without auth-layer code changes.
 | Company calendar                      | ✓ edit all departments | Edit Engineering/Production | Edit IT             | Read + own leave              |
 | Inbox, leads, quotations              | R                      | ✓                           | —                   | —                             |
 | Job orders, inspections               | R                      | ✓                           | —                   | Own assigned jobs             |
-| Production, inventory                 | R                      | ✓                           | —                   | Log materials used on own job |
+| Production, inventory                 | R + approve large adjustments and POs | ✓            | —                   | Log materials used on own job |
+| Quotation discounts above the limit   | Approve                | Up to the limit [CONFIRM 10%] | —                 | —                             |
 | Users, roles, integrations, audit log | R audit log            | —                           | ✓                   | —                             |
 
 ### Development seed accounts
@@ -333,6 +334,14 @@ falls below it.
 - Monthly-paid daily-rate divisor: 261 today (setting; 313 for a 6-day basis).
 
 ---
+
+## Stage 15: internal messaging (added by request)
+
+Built after Stage 14. Direct messages, group chats and automatic department and company
+channels for every user; replies, @mentions, attachments, reactions, edit/delete own
+messages, read receipts, unread badges, pinned messages, search, mute, notifications for
+mentions and DMs, sharing Pinta records (job orders, quotations, leave) into a chat, and
+retention and audit settings under RA 10173.
 
 ## Open questions for CPPMI (`[CONFIRM]`)
 

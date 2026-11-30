@@ -26,11 +26,12 @@ previous one.
 | 7C    | Payslip PDFs and envelope print pack                | ✅ Done |
 | 8     | Accounting (light double-entry)                     | ✅ Done |
 | 9     | Website integration and unified inbox               | ✅ Done |
-| 10    | Engineering, production and inventory               | ⏳ Next |
-| 11    | IT admin console                                    | —       |
+| 10    | Engineering, production and inventory               | ✅ Done |
+| 11    | IT admin console                                    | ⏳ Next |
 | 12    | Applicator self-service PWA                         | —       |
 | 13    | Reports, automations, extras                        | —       |
 | 14    | Security review, testing, go-live                   | —       |
+| 15    | Internal messaging (chats, groups, mentions)        | —       |
 
 ## What works so far
 
@@ -67,6 +68,18 @@ previous one.
   pipeline (board, list, source report) synced back to the website; website orders with the
   website's own transition rules, payment confirmation, delivery fees, proof-of-payment tasks
   and automatic ledger posting; IT integrations page with outbox retries.
+- **Engineering, production and inventory** (Stage 10): site inspections on the calendar with
+  a phone-friendly form (surface, checklist, area, photos, on-device customer signature,
+  paint-system suggestion from the website's recommendations) and a report PDF; quotations
+  from the synced catalog with a coverage helper (area × coats ÷ coverage), service lines,
+  price-change reasons, website-matching VAT, Admin approval above the discount limit,
+  revisions and a letterhead PDF; accepted quotations win the lead and become job orders with
+  crews (leave and double-booking warnings), a Kanban board and crew week, daily field reports
+  from applicators' phones (photos, m² per coat, materials issued from truck stock), costing
+  against the contract, completion with warranty reminders and invoicing; production formulas,
+  batches with QC and lots, and demand-based suggestions; inventory across plant, production and
+  trucks with FIFO costing, no negative stock without approval, transfers, adjustments, counts,
+  low-stock alerts, and purchase orders (approve, PDF, partial receipts, billing).
 
 ## Try it (development logins)
 

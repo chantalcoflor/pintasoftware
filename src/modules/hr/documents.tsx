@@ -68,7 +68,7 @@ SUBJECT: {{subject}}
 };
 
 // A Buffer, not a path: react-pdf reads "C:\…" paths as URLs on Windows and fails to fetch them.
-const LOGO = { data: readFileSync(join(process.cwd(), "public", "brand", "logo-horizontal.png")), format: "png" as const };
+const LOGO = { data: readFileSync(join(/* turbopackIgnore: true */ process.cwd(), "public", "brand", "logo-horizontal.png")), format: "png" as const };
 
 const s = StyleSheet.create({
   page: {

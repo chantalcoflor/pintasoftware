@@ -51,6 +51,8 @@ export const PERMISSIONS = {
   "production.manage": { module: "production", label: "Manage production batches and BOMs" },
   "inventory.view": { module: "inventory", label: "View inventory" },
   "inventory.manage": { module: "inventory", label: "Manage stock and purchase orders" },
+  "inventory.approve": { module: "inventory", label: "Approve large stock adjustments and purchase orders" },
+  "crm.approveDiscount": { module: "crm", label: "Approve quotation discounts above the limit" },
   // IT
   "it.users": { module: "it", label: "Manage user accounts" },
   "it.roles": { module: "it", label: "Manage roles and permissions" },
@@ -94,6 +96,8 @@ export const ROLE_PERMISSIONS: Record<RoleKey, PermissionKey[]> = {
     "ops.view",
     "production.view",
     "inventory.view",
+    "inventory.approve",
+    "crm.approveDiscount",
     "audit.view",
     "reports.view",
   ],

@@ -47,7 +47,7 @@ const TINT = "#fff3ea";
 const ZEBRA = "#f6f7f9";
 
 // Images and fonts as Buffers: react-pdf treats "C:\…" paths as URLs on Windows.
-const asset = (...p: string[]) => readFileSync(join(process.cwd(), ...p));
+const asset = (...p: string[]) => readFileSync(join(/* turbopackIgnore: true */ process.cwd(), ...p));
 const LOGO = { data: asset("public", "brand", "logo-horizontal.png"), format: "png" as const };
 const FONT_DIR = ["node_modules", "@fontsource", "barlow-semi-condensed", "files"];
 let fontsReady = false;

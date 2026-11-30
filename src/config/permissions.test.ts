@@ -41,6 +41,8 @@ const EXPECTED: Record<PermissionKey, RoleKey[]> = {
   "production.manage": ["ENGINEERING"],
   "inventory.view": ["ADMIN", "ENGINEERING"],
   "inventory.manage": ["ENGINEERING"],
+  "inventory.approve": ["ADMIN"],
+  "crm.approveDiscount": ["ADMIN"],
   "it.users": ["IT_ADMIN"],
   "it.roles": ["IT_ADMIN"],
   "it.integrations": ["IT_ADMIN"],

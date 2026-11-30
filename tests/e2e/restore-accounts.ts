@@ -45,6 +45,17 @@ async function restore() {
       await db.scheduleChange.deleteMany({ where: created });
       await db.punchCorrection.deleteMany({ where: created });
       await db.kioskDevice.deleteMany({ where: created });
+      // Engineering, production and inventory test data (children cascade)
+      await db.stockMovement.deleteMany({ where: created });
+      await db.productionBatch.deleteMany({ where: created });
+      await db.bom.deleteMany({ where: created });
+      await db.purchaseOrder.deleteMany({ where: created });
+      await db.stockItem.deleteMany({ where: created });
+      await db.supplier.deleteMany({ where: created });
+      await db.jobOrder.deleteMany({ where: created });
+      await db.quotation.deleteMany({ where: created });
+      await db.product.deleteMany({ where: { ...created, name: { startsWith: "E2E" } } });
+      await db.calendarEvent.deleteMany({ where: { ...created, sourceType: { in: ["JobOrder", "ProductionBatch", "Warranty"] } } });
       // Inbox and website test data (messages cascade with their conversation)
       await db.conversation.deleteMany({ where: created });
       await db.siteInspection.deleteMany({ where: created });
