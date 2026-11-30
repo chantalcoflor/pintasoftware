@@ -45,6 +45,18 @@ async function restore() {
       await db.scheduleChange.deleteMany({ where: created });
       await db.punchCorrection.deleteMany({ where: created });
       await db.kioskDevice.deleteMany({ where: created });
+      // Inbox and website test data (messages cascade with their conversation)
+      await db.conversation.deleteMany({ where: created });
+      await db.siteInspection.deleteMany({ where: created });
+      await db.calendarEvent.deleteMany({ where: { ...created, sourceType: "SiteInspection" } });
+      await db.activity.deleteMany({ where: { ...created, entity: "WebsiteOrder" } });
+      await db.websiteOrder.deleteMany({ where: created });
+      await db.lead.deleteMany({ where: created });
+      await db.webhookInbox.deleteMany({ where: created });
+      await db.outbox.deleteMany({ where: created });
+      await db.cannedReply.deleteMany({ where: created });
+      await db.assignmentRule.deleteMany({ where: created });
+      await db.setting.deleteMany({ where: { ...created, key: { startsWith: "inbox.typing." } } });
       // Accounting test data (journal lines cascade with their entry)
       await db.payment.deleteMany({ where: created });
       await db.invoice.deleteMany({ where: created });

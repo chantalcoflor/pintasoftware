@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
     { "path": "/api/cron/hr-daily", "schedule": "0 22 * * *" },
-    { "path": "/api/cron/timesheets", "schedule": "0 15 * * *" }
+    { "path": "/api/cron/timesheets", "schedule": "0 15 * * *" },
+    { "path": "/api/cron/inbox", "schedule": "*/5 * * * *" },
+    { "path": "/api/cron/website-sync", "schedule": "*/15 * * * *" },
+    { "path": "/api/cron/email", "schedule": "*/2 * * * *" },
+    { "path": "/api/cron/catalog", "schedule": "0 18 * * *" }
   ]
 }

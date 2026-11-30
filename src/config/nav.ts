@@ -67,6 +67,7 @@ export const NAV: NavGroup[] = [
     items: [
       { title: "Inbox", href: "/engineering/inbox", icon: "Inbox", permission: "inbox.view" },
       { title: "Leads", href: "/engineering/leads", icon: "Target", permission: "crm.view" },
+      { title: "Website orders", href: "/engineering/orders", icon: "ShoppingCart", permission: "crm.view" },
       {
         title: "Quotations",
         href: "/engineering/quotations",

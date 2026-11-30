@@ -25,8 +25,8 @@ previous one.
 | 7B    | CPPMI's current payroll method, real employees      | ✅ Done |
 | 7C    | Payslip PDFs and envelope print pack                | ✅ Done |
 | 8     | Accounting (light double-entry)                     | ✅ Done |
-| 9     | Website integration and unified inbox               | ⏳ Next |
-| 10    | Engineering, production and inventory               | —       |
+| 9     | Website integration and unified inbox               | ✅ Done |
+| 10    | Engineering, production and inventory               | ⏳ Next |
 | 11    | IT admin console                                    | —       |
 | 12    | Applicator self-service PWA                         | —       |
 | 13    | Reports, automations, extras                        | —       |
@@ -57,6 +57,16 @@ previous one.
   expense claims with receipts; remittance tracker (SSS, PhilHealth, Pag-IBIG, BIR 1601-C) with
   deadlines on the calendar; trial balance, income statement, balance sheet, general ledger,
   Excel and CSV exports; month close.
+- **Website integration and inbox** (Stage 9): signed website webhooks (verified, idempotent,
+  processed after a fast 200) and a 15-minute reconciliation turn website forms and orders
+  into customers, leads, conversations and tentative inspections; WhatsApp, Messenger, Viber
+  and email (IMAP polling, SMTP threaded replies) channels switch on when their credentials are
+  set; three-pane inbox with filters, search, internal notes, canned replies, data-sheet links,
+  WhatsApp 24-hour window and templates, assignment rules, first-response SLA in office hours
+  with escalation, out-of-hours auto-reply, call and walk-in logging, customer merge; lead
+  pipeline (board, list, source report) synced back to the website; website orders with the
+  website's own transition rules, payment confirmation, delivery fees, proof-of-payment tasks
+  and automatic ledger posting; IT integrations page with outbox retries.
 
 ## Try it (development logins)
 
