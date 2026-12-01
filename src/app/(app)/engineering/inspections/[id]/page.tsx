@@ -7,6 +7,8 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { can, requireUser } from "@/lib/auth/permissions";
+import { ShareToChat } from "@/modules/chat/components/share-to-chat";
+import { chatsForShare } from "@/modules/chat/service";
 import { db } from "@/lib/db";
 import { formatManila } from "@/lib/dates";
 import { InspectionForm, InspectionPhotoUpload, SignaturePad } from "@/modules/ops/components/engineering-client";
@@ -48,6 +50,7 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
           {can(user, "crm.manage") ? (
             <Button render={<Link href={`/engineering/quotations/new?inspection=${i.id}`} />}>Create quotation</Button>
           ) : null}
+          {can(user, "chat.use") ? <ShareToChat type="SiteInspection" id={i.id} label={`${i.number} · ${i.customer.name}`} chats={await chatsForShare(user.id)} /> : null}
         </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">

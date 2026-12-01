@@ -9,6 +9,7 @@ const EXPECTED: Record<PermissionKey, RoleKey[]> = {
   "me.leave": ["ADMIN", "ENGINEERING", "IT_ADMIN", "APPLICATOR"],
   "me.payslips": ["ADMIN", "ENGINEERING", "IT_ADMIN", "APPLICATOR"],
   "me.expenses": ["ADMIN", "ENGINEERING", "IT_ADMIN", "APPLICATOR"],
+  "chat.use": ["ADMIN", "ENGINEERING", "IT_ADMIN", "APPLICATOR"],
   "me.jobs": ["APPLICATOR"],
   "me.materials": ["APPLICATOR"],
   "hr.view": ["ADMIN", "IT_ADMIN"],

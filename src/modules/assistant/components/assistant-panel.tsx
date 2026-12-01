@@ -20,12 +20,15 @@ export function AssistantPanel({ examples }: { examples: string[] }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState("");
   const [pending, start] = useTransition();
-  const ask = (text: string) =>
+  const ask = (text: string) => {
+    // Clear the box now, so a question typed while this one is answered isn't wiped
+    setQ("");
     start(async () => {
       const r = await askAction(text);
       setTurns((t) => [...t, { q: text, a: r.ok ? (r.answer ?? "") : (r.error ?? "Something went wrong."), source: r.source, error: !r.ok }]);
-      setQ("");
+      if (!r.ok) setQ((cur) => cur || text);
     });
+  };
   return (
     <Sheet>
       <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Ask Pinta" className="size-9" />}>

@@ -74,6 +74,8 @@ model User {
   announcements       Announcement[]       @relation("AnnouncementAuthor")
   inspections         SiteInspection[]     @relation("InspectionEngineer")
   pushSubscriptions   PushSubscription[]
+  chatMemberships     ChatMember[]
+  chatMessages        ChatMessage[]        @relation("ChatSender")
 
   @@index([roleKey])
   @@index([isActive])

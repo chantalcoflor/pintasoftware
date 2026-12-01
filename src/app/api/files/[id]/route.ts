@@ -46,6 +46,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           return can(user, "accounting.view") || folder[1] === user.employeeId;
         case "remittances":
           return can(user, "accounting.view");
+        case "chat":
+          // chat/<chatId>/…: members of that conversation only
+          return Boolean(folder[1] && (await db.chatMember.findUnique({ where: { chatId_userId: { chatId: folder[1], userId: user.id } } })));
         case "training":
           return can(user, "safety.view") || can(user, "hr.manage") || folder[1] === user.employeeId;
         case "incidents":
@@ -59,7 +62,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           return false;
       }
     };
-    const allowed =
+    // Chat attachments are private to the conversation: no HR or role-wide access
+    const allowed = folder[0] === "chat" ? upload.ownerId === user.id || (await byFolder()) :
       upload.ownerId === user.id ||
       (await byFolder()) ||
       (user.employeeId !== null && relatedEmployees.includes(user.employeeId)) ||

@@ -1,0 +1,89 @@
+// Internal messaging (Stage 15): DMs, groups, department and company channels.
+
+enum ChatKind {
+  DM
+  GROUP
+  DEPARTMENT
+  COMPANY
+}
+
+model Chat {
+  id            String    @id @default(cuid())
+  kind          ChatKind
+  /// Group name; null for DMs (shown as the other person)
+  name          String?
+  /// DM: "userA:userB" sorted, so two people share one chat
+  dmKey         String?   @unique
+  /// DEPARTMENT channels follow the employees of this department
+  departmentId  String?   @unique
+  description   String?
+  createdById   String?
+  lastMessageAt DateTime?
+  archivedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  members  ChatMember[]
+  messages ChatMessage[]
+
+  @@index([kind])
+  @@index([lastMessageAt])
+}
+
+model ChatMember {
+  chatId     String
+  userId     String
+  /// OWNER can rename, add and remove people (groups)
+  role       String    @default("MEMBER")
+  lastReadAt DateTime?
+  mutedUntil DateTime?
+  joinedAt   DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([chatId, userId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id         String    @id @default(cuid())
+  chatId     String
+  senderId   String?
+  body       String    @db.Text
+  replyToId  String?
+  /// [{ uploadId, name, mimeType }]
+  attachments Json?
+  /// User ids mentioned (for notifications and highlighting)
+  mentions   String[]
+  /// A shared Pinta record: { type, id, label }
+  shared     Json?
+  pinnedAt   DateTime?
+  pinnedById String?
+  editedAt   DateTime?
+  deletedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  chat      Chat          @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender    User?         @relation("ChatSender", fields: [senderId], references: [id], onDelete: SetNull)
+  replyTo   ChatMessage?  @relation("ChatReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   ChatMessage[] @relation("ChatReply")
+  reactions ChatReaction[]
+
+  @@index([chatId, createdAt])
+  @@index([senderId])
+}
+
+model ChatReaction {
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId, emoji])
+}

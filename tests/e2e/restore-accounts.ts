@@ -80,6 +80,12 @@ async function restore() {
       await db.remittance.deleteMany({ where: created });
       await db.ledgerAccount.deleteMany({ where: { ...created, name: { startsWith: "E2E" } } });
       await db.customer.deleteMany({ where: { ...created, name: { startsWith: "E2E" } } });
+      // Stage 15 test data: chats made in the run (members, messages and reactions cascade),
+      // messages posted to the standing channels, and chat notifications
+      await db.chat.deleteMany({ where: { ...created, kind: { in: ["DM", "GROUP"] } } });
+      await db.chatMessage.deleteMany({ where: created });
+      await db.notification.deleteMany({ where: { ...created, kind: "chat.message" } });
+      await db.setting.updateMany({ where: { key: "messaging.retentionDays", updatedAt: { gte: since } }, data: { value: 0 } });
       // Stage 13 test data
       await db.automationRun.deleteMany({ where: created });
       await db.automationRule.deleteMany({ where: { ...created, key: null } });

@@ -11,6 +11,7 @@ export const PERMISSIONS = {
   "me.leave": { module: "me", label: "File and view own leave" },
   "me.payslips": { module: "me", label: "View own payslips" },
   "me.expenses": { module: "me", label: "File own expense claims" },
+  "chat.use": { module: "me", label: "Use Messages (chats with colleagues)" },
   "me.jobs": { module: "me", label: "View own assigned job orders" },
   "me.materials": { module: "me", label: "Log materials used on own job" },
   // HR
@@ -70,7 +71,7 @@ export const PERMISSIONS = {
 export type PermissionKey = keyof typeof PERMISSIONS;
 export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as PermissionKey[];
 
-const SELF: PermissionKey[] = ["me.attendance", "me.leave", "me.payslips", "me.expenses"];
+const SELF: PermissionKey[] = ["me.attendance", "me.leave", "me.payslips", "me.expenses", "chat.use"];
 
 export const ROLE_PERMISSIONS: Record<RoleKey, PermissionKey[]> = {
   ADMIN: [

@@ -11,6 +11,8 @@ import { can, requireUser } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { formatManila } from "@/lib/dates";
 import { formatPHP } from "@/lib/money";
+import { ShareToChat } from "@/modules/chat/components/share-to-chat";
+import { chatsForShare } from "@/modules/chat/service";
 import { QuotationButtons } from "@/modules/ops/components/engineering-client";
 import { quotationPdf } from "@/modules/ops/service";
 
@@ -65,7 +67,10 @@ export default async function QuotationPage({ params }: { params: Promise<{ id: 
           ) : null}
         </div>
       </div>
-      <QuotationButtons id={q.id} status={q.status} canManage={manage} conversationHref={conv ? `/engineering/inbox?c=${conv.id}` : null} />
+      <div className="flex flex-wrap items-center gap-2">
+        <QuotationButtons id={q.id} status={q.status} canManage={manage} conversationHref={conv ? `/engineering/inbox?c=${conv.id}` : null} />
+        {user.permissions.has("chat.use") ? <ShareToChat type="Quotation" id={q.id} label={`${q.number} · ${q.customer.name}`} chats={await chatsForShare(user.id)} /> : null}
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>Lines</CardTitle>

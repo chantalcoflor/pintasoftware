@@ -27,7 +27,8 @@ export default async function ItSettingsPage() {
           <CardTitle>IT settings</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-3">
-          <ItSetting k="audit.retentionYears" label="Keep audit logs for [CONFIRM 5 years]" value={get("audit.retentionYears", "5")} options={[["3", "3 years"], ["5", "5 years"], ["7", "7 years"], ["10", "10 years"]]} />
+          <ItSetting k="audit.retentionYears" label="Keep audit logs for" value={get("audit.retentionYears", "5")} options={[["3", "3 years"], ["5", "5 years"], ["7", "7 years"], ["10", "10 years"]]} />
+          <ItSetting k="messaging.retentionDays" label="Delete chat messages after" value={get("messaging.retentionDays", "0")} options={[["0", "Keep (no automatic deletion)"], ["365", "1 year"], ["730", "2 years"], ["1825", "5 years"]]} />
           <ItSetting k="assistant.enabled" label="Pinta assistant" value={get("assistant.enabled", "false")} options={[["false", "Off"], ["true", "On for roles with assistant.use"]]} />
           <ItSetting k="assistant.useClaude" label="Assistant wording by Claude (needs ANTHROPIC_API_KEY; never sends payroll or 201 data)" value={get("assistant.useClaude", "false")} options={[["false", "No: answers from Pinta only"], ["true", "Yes"]]} />
           <ItSetting k="website.catalogWrite" label="Let inventory mark website products unavailable" value={get("website.catalogWrite", "false")} options={[["false", "No (read-only catalog)"], ["true", "Yes (needs catalog:write on the API key)"]]} />

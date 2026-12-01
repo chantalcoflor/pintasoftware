@@ -115,7 +115,11 @@ export async function runHrDailyJob(today = toManilaYmd()) {
       });
     }
 
-    const summary = `${events} deadline events, ${alerts} alerts, ${separated.length} logins deactivated`;
+    // Messages: channels follow HR, and old messages go when IT set a retention period
+    const { purgeOldMessages, syncChannels } = await import("@/modules/chat/service");
+    await syncChannels();
+    const purged = await purgeOldMessages();
+    const summary = `${events} deadline events, ${alerts} alerts, ${separated.length} logins deactivated, ${purged} old chat messages deleted`;
     await db.jobRun.update({
       where: { id: run.id },
       data: { finishedAt: new Date(), ok: true, summary },

@@ -299,7 +299,7 @@ test("assistant: off by default, IT turns it on, answers only what each role may
   await page.getByRole("button", { name: "Ask Pinta" }).click();
   await page.getByLabel("Your question").fill("How many leaves are pending?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
-  await expect(page.getByText(/leave requests? waiting|No leave requests are waiting/)).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Ask Pinta" }).getByText(/leave requests? waiting|No leave requests are waiting/)).toBeVisible();
   await page.getByLabel("Your question").fill("What's my salary history?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByText(/answered only from these built-in questions/)).toBeVisible();

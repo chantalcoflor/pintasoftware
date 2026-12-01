@@ -27,6 +27,7 @@ export const NAV: NavGroup[] = [
       { title: "Home", href: "/home", icon: "House" },
       { title: "Calendar", href: "/calendar", icon: "CalendarDays" },
       { title: "Announcements", href: "/announcements", icon: "Megaphone" },
+      { title: "Messages", href: "/chat", icon: "MessageCircle", permission: "chat.use" },
     ],
   },
   {

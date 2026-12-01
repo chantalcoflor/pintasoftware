@@ -13,7 +13,7 @@ export interface PushPayload {
 }
 
 /** Kinds that reach phones when the employee turned notifications on (Stage 12). */
-export const PUSH_KINDS = new Set(["leave.decided", "payslip.ready", "job.assigned", "time.decided", "hr.change_request", "selfservice.decided"]);
+export const PUSH_KINDS = new Set(["leave.decided", "payslip.ready", "job.assigned", "time.decided", "hr.change_request", "selfservice.decided", "chat.message"]);
 
 let configured = false;
 function configure() {

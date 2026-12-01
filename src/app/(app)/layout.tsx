@@ -17,6 +17,8 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { requireUser } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { AssistantPanel } from "@/modules/assistant/components/assistant-panel";
+import { ChatBadge } from "@/modules/chat/components/chat-badge";
+import { totalUnread } from "@/modules/chat/service";
 import { intentsFor } from "@/modules/assistant/intents";
 import { cn } from "@/lib/utils";
 import { NotificationBell } from "@/modules/notifications/components/notification-bell";
@@ -26,6 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const groups = navFor(user.permissions, user.roleKey);
   const sidebarOpen = (await cookies()).get("sidebar_state")?.value !== "false";
   const isApplicator = user.roleKey === "APPLICATOR";
+  const chatUnread = user.permissions.has("chat.use") ? await totalUnread(user.id).catch(() => 0) : null;
   const assistant = user.permissions.has("assistant.use") && (await db.setting.findUnique({ where: { key: "assistant.enabled" } }))?.value === true;
 
   return (
@@ -41,6 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="flex items-center gap-1 sm:gap-2">
             <QuickAdd items={quickAddFor(user.permissions)} />
             {assistant ? <AssistantPanel examples={intentsFor(user).slice(0, 5).map((i) => i.example)} /> : null}
+            {chatUnread !== null ? <ChatBadge initial={chatUnread} /> : null}
             <NotificationBell userId={user.id} />
             <ThemeToggle />
             <UserMenu name={user.name ?? user.username} role={user.roleLabel} email={user.email} />

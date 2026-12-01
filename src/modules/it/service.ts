@@ -237,6 +237,7 @@ export async function exportSubject(subjectType: "Employee" | "Customer", subjec
     put("payslips.json", await db.payslip.findMany({ where: { employeeId: subjectId }, select: { id: true, runId: true, grossCentavos: true, totalDeductionsCentavos: true, netCentavos: true, lines: true, createdAt: true } }));
     put("loans.json", await db.loanLedgerEntry.findMany({ where: { employeeId: subjectId } }));
     put("user.json", await db.user.findFirst({ where: { employeeId: subjectId }, select: { email: true, username: true, name: true, roleKey: true, lastLoginAt: true, createdAt: true } }));
+    put("messages-sent.json", await db.chatMessage.findMany({ where: { sender: { employeeId: subjectId }, deletedAt: null }, orderBy: { createdAt: "asc" }, take: 10_000, select: { createdAt: true, body: true, editedAt: true, chat: { select: { kind: true, name: true } } } }));
   } else {
     const c = await db.customer.findUniqueOrThrow({ where: { id: subjectId }, include: { contacts: true } });
     put("customer.json", c);

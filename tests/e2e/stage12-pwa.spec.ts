@@ -94,8 +94,11 @@ test("home on a phone over 3G: tabs, shortcuts, today's job with directions and 
   // Over 3G the dev bundle arrives late: wait until React has attached its handlers
   await expect.poll(() => ppe.getByRole("button", { name: "Save check" }).evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps"))), { timeout: 180_000 }).toBe(true);
   console.log(`/me over 3G: ${Date.now() - t0} ms until hydrated`);
-  await ppe.getByRole("button", { name: "Save check" }).click();
-  await expect(ppe.getByRole("alert")).toHaveText("Tick every item first.");
+  // A tap can land while hydration is still finishing on a loaded dev server: retry until it registers
+  await expect(async () => {
+    await ppe.getByRole("button", { name: "Save check" }).click();
+    await expect(ppe.getByRole("alert")).toHaveText("Tick every item first.", { timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
   for (const label of ["Hard hat", "Safety goggles", "Respirator or mask", "Gloves", "Safety shoes", "Harness (work at height)"]) await ppe.getByLabel(label).check();
   await ppe.getByRole("button", { name: "Save check" }).click();
   await expect(page.getByText(/Safety check done at/)).toBeVisible({ timeout: 60_000 });

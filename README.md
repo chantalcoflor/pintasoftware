@@ -31,7 +31,7 @@ previous one.
 | 12    | Applicator self-service PWA                         | ✅ Done |
 | 13    | Reports, automations, extras                        | ✅ Done |
 | 14    | Security review, testing, go-live                   | ✅ Done |
-| 15    | Internal messaging (chats, groups, mentions)        | ⏳ Next |
+| 15    | Internal messaging (chats, groups, mentions)        | ✅ Done |
 
 ## What works so far
 
@@ -129,6 +129,16 @@ previous one.
   for training (60 employees, 3 months of attendance, 6 paid payroll runs, 200 leads); and
   deployment docs, runbooks (go-live, payroll day, secrets, roles, rate tables) and user guides for
   each role with a one-page applicator quick start.
+- **Stage 15 — Internal messaging:** a Messages page for every user (desktop and phone) with
+  direct messages, named groups, a company channel and one channel per department that follow HR
+  (hires join, separated staff leave automatically); @mentions and @everyone, replies with quotes,
+  emoji reactions, editing within 24 hours, deleting, pinning and "Seen by" receipts; file and
+  photo attachments that only the conversation's members can open; sharing a job, quotation,
+  inspection, leave request, lead or announcement into a chat (only if the sender may see it);
+  search across your conversations; mute for 8 hours, a week or always (mentions still notify);
+  unread badges in the top bar and phone push notifications; group admins can rename, add and
+  remove members; IT sets how long messages are kept; messages are included in a person's privacy
+  export.
 
 ## Try it (development logins)
 

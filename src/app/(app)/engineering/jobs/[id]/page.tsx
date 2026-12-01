@@ -9,6 +9,8 @@ import { can, requireUser } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { formatManila, toManilaYmd } from "@/lib/dates";
 import { formatPHP } from "@/lib/money";
+import { ShareToChat } from "@/modules/chat/components/share-to-chat";
+import { chatsForShare } from "@/modules/chat/service";
 import { CompleteJob, CrewPicker, JobCostForm, JobStatusButtons } from "@/modules/ops/components/engineering-client";
 import { PortalLink } from "@/modules/ops/components/portal-client";
 import { DailyReportForm } from "@/modules/ops/components/stock-client";
@@ -72,7 +74,10 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
             {j.siteAddress} <ExternalLink className="size-3" aria-hidden />
           </a>
         </div>
-        {manage ? <JobStatusButtons jobId={j.id} status={j.status} /> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {manage ? <JobStatusButtons jobId={j.id} status={j.status} /> : null}
+          {user.permissions.has("chat.use") ? <ShareToChat type="JobOrder" id={j.id} label={`${j.number} · ${j.title}`} chats={await chatsForShare(user.id)} /> : null}
+        </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
