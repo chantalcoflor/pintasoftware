@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { NotLinked } from "@/components/common/not-linked";
 import { StatusBadge } from "@/components/common/status-badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { formatManila } from "@/lib/dates";
-import { CoeRequestForm, ProfileChangeForm } from "@/modules/hr/components/small-forms";
+import { env } from "@/lib/env";
+import { ProfileChangeForm } from "@/modules/hr/components/small-forms";
 import { getEmployeeProfile } from "@/modules/hr/queries";
+import { CoeForm, InstallCard, LanguageSwitch, PushToggle } from "@/modules/me/components/me-client";
 
 export const metadata: Metadata = { title: "My profile" };
 
@@ -32,6 +37,8 @@ export default async function MyProfilePage() {
     }),
   ]);
   if (!e) return null;
+  const [t, ts, locale] = await Promise.all([getTranslations("home"), getTranslations("settings"), getLocale()]);
+  const pushKey = env().VAPID_PRIVATE_KEY ? (env().VAPID_PUBLIC_KEY ?? null) : null;
   return (
     <div className="space-y-6">
       <div>
@@ -119,14 +126,53 @@ export default async function MyProfilePage() {
             <CardHeader>
               <CardTitle>Certificate of Employment</CardTitle>
               <CardDescription>
-                HR prepares it and you&apos;ll get a notification when it&apos;s ready.
+                HR prepares it and you&apos;ll get a notification when it&apos;s ready.{" "}
+                <Link href="/me/requests" className="font-medium underline underline-offset-4">
+                  {t("requests")}
+                </Link>
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <CoeRequestForm />
+              <CoeForm />
             </CardContent>
           </Card>
         </div>
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>{ts("language")}</CardTitle>
+          <CardDescription>{ts("languageHint")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <LanguageSwitch current={locale} />
+        </CardContent>
+      </Card>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>{ts("push")}</CardTitle>
+            <CardDescription>{ts("pushHint")}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {pushKey ? <PushToggle publicKey={pushKey} /> : <p className="text-sm text-muted-foreground">{ts("pushUnsupported")}</p>}
+            <InstallCard />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{ts("security")}</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Link href="/change-password" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
+              {ts("changePassword")}
+            </Link>
+            {user.permissions.has("me.attendance") ? (
+              <Link href="/me/attendance#set-kiosk-pin" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
+                {ts("setPin")}
+              </Link>
+            ) : null}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

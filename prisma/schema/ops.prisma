@@ -90,6 +90,7 @@ model JobOrder {
   invoices      Invoice[]
   warranty      Warranty?
   costs         JobCost[]
+  ppeChecks     PpeCheck[]
 
   @@index([customerId])
   @@index([quotationId])
@@ -533,4 +534,20 @@ model QcCheck {
   batch ProductionBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
 
   @@index([batchId])
+}
+
+/// An applicator's pre-start PPE checklist for a job on one day (Stage 12).
+model PpeCheck {
+  id         String   @id @default(cuid())
+  jobOrderId String
+  employeeId String
+  /// Manila calendar day
+  date       DateTime @db.Date
+  items      String[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  jobOrder JobOrder @relation(fields: [jobOrderId], references: [id], onDelete: Cascade)
+
+  @@unique([jobOrderId, employeeId, date])
 }

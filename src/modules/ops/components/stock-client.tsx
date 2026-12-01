@@ -1,7 +1,8 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 
@@ -29,6 +30,42 @@ type Opt = { id: string; label: string };
 
 // ── Daily field report (Engineering and the applicator's phone) ─────────────
 
+// ── Field report drafts (kept on the phone) ─────────────────────────────────
+
+const DRAFT_PREFIX = "pinta:report-draft:";
+const QUEUE_PREFIX = "pinta:report-queue:";
+interface ReportDraft {
+  date?: string;
+  progress?: string;
+  coats?: Array<{ coat: string; sqm: string }>;
+  used?: Array<{ stockItemId: string; qty: string }>;
+  weather?: string;
+  issues?: string;
+  photos?: Array<{ uploadId: string; caption?: string; kind: "BEFORE" | "AFTER" | "PROGRESS" }>;
+}
+function readJson<T>(key: string): T | null {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? (JSON.parse(v) as T) : null;
+  } catch {
+    return null;
+  }
+}
+function writeJson(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // storage full or blocked: the form still works online
+  }
+}
+function removeKey(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // ignore
+  }
+}
+
 export function DailyReportForm({ jobId, today, materials, areaSqm }: { jobId: string; today: string; materials: Array<{ id: string; label: string; unit: string }>; areaSqm?: number | null }) {
   const { pending, run } = useAct();
   const [date, setDate] = useState(today);
@@ -39,8 +76,107 @@ export function DailyReportForm({ jobId, today, materials, areaSqm }: { jobId: s
   const [issues, setIssues] = useState("");
   const [photos, setPhotos] = useState<Array<{ uploadId: string; caption?: string; kind: "BEFORE" | "AFTER" | "PROGRESS" }>>([]);
   const [kind, setKind] = useState<"BEFORE" | "AFTER" | "PROGRESS">("PROGRESS");
+  const [queued, setQueued] = useState(0);
+  const draftKey = `${DRAFT_PREFIX}${jobId}`;
+  const queueKey = `${QUEUE_PREFIX}${jobId}`;
+
+  // Restore a draft saved on this phone (after mount: localStorage isn't there during server render)
+  useEffect(() => {
+    const d = readJson<ReportDraft>(draftKey);
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time restore from device storage */
+    if (d) {
+      setDate(d.date ?? today);
+      setProgress(d.progress ?? "0");
+      setCoats(d.coats?.length ? d.coats : [{ coat: "1", sqm: "" }]);
+      setUsed(d.used ?? []);
+      setWeather(d.weather ?? "Sunny");
+      setIssues(d.issues ?? "");
+      setPhotos(d.photos ?? []);
+    }
+    setQueued(readJson<unknown[]>(queueKey)?.length ?? 0);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [draftKey, queueKey, today]);
+
+  // Autosave every change
+  useEffect(() => {
+    writeJson(draftKey, { date, progress, coats, used, weather, issues, photos } satisfies ReportDraft);
+  }, [draftKey, date, progress, coats, used, weather, issues, photos]);
+
+  const clearForm = () => {
+    setProgress("0");
+    setCoats([{ coat: "1", sqm: "" }]);
+    setUsed([]);
+    setIssues("");
+    setPhotos([]);
+    removeKey(draftKey);
+  };
+
+  // Send reports queued while offline, oldest first
+  const flush = useCallback(async () => {
+    const q = readJson<unknown[]>(queueKey) ?? [];
+    while (q.length) {
+      try {
+        const r = await dailyReportAction(q[0]);
+        if (!r.ok) toast.error(`A saved report wasn't accepted: ${r.error ?? "unknown error"}`);
+        else toast.success("A report saved offline was sent.");
+      } catch {
+        break; // still offline
+      }
+      q.shift();
+      writeJson(queueKey, q);
+    }
+    setQueued(q.length);
+  }, [queueKey]);
+  useEffect(() => {
+    // Deferred so the first send happens after mount (it updates the queued count)
+    const t = navigator.onLine ? setTimeout(() => void flush(), 0) : undefined;
+    window.addEventListener("online", flush);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("online", flush);
+    };
+  }, [flush]);
+
+  const payload = () => ({
+    jobOrderId: jobId,
+    date,
+    progressPct: Number(progress) || 0,
+    sqmDone: coats.filter((c) => c.sqm).map((c) => ({ coat: Number(c.coat) || 1, sqm: Number(c.sqm) || 0 })),
+    materials: used.filter((u) => Number(u.qty) > 0).map((u) => ({ stockItemId: u.stockItemId, qty: Number(u.qty) })),
+    weather,
+    issues: issues || null,
+    photoUploadIds: photos,
+  });
+  const queue = (p: unknown) => {
+    const q = [...(readJson<unknown[]>(queueKey) ?? []), p];
+    writeJson(queueKey, q);
+    setQueued(q.length);
+    clearForm();
+    toast.success("No signal. The report is saved on this phone and will be sent when you're back online.");
+  };
+  const submit = () => {
+    const p = payload();
+    if (!navigator.onLine) return queue(p);
+    run(
+      async () => {
+        try {
+          return await dailyReportAction(p);
+        } catch {
+          queue(p);
+          return { ok: true };
+        }
+      },
+      () => clearForm(),
+    );
+  };
+
   return (
     <div className="space-y-4">
+      {queued ? (
+        <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 p-2 text-sm">
+          {queued} report{queued === 1 ? "" : "s"} saved on this phone, waiting for signal.
+        </p>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-3">
         <label className={lbl}>
           Date
@@ -127,25 +263,15 @@ export function DailyReportForm({ jobId, today, materials, areaSqm }: { jobId: s
         Issues on site
         <textarea className="min-h-16 w-full rounded-lg border border-input bg-transparent p-2 text-sm" value={issues} onChange={(e) => setIssues(e.target.value)} />
       </label>
-      <Button
-        disabled={pending}
-        onClick={() =>
-          run(() =>
-            dailyReportAction({
-              jobOrderId: jobId,
-              date,
-              progressPct: Number(progress) || 0,
-              sqmDone: coats.filter((c) => c.sqm).map((c) => ({ coat: Number(c.coat) || 1, sqm: Number(c.sqm) || 0 })),
-              materials: used.filter((u) => Number(u.qty) > 0).map((u) => ({ stockItemId: u.stockItemId, qty: Number(u.qty) })),
-              weather,
-              issues: issues || null,
-              photoUploadIds: photos,
-            }),
-          )
-        }
-      >
-        Submit report
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button className="min-h-11" disabled={pending} onClick={submit}>
+          Submit report
+        </Button>
+        <Button type="button" variant="ghost" className="min-h-11" disabled={pending} onClick={clearForm}>
+          Clear draft
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">Your draft is saved on this phone as you type. Photos need signal to upload.</p>
     </div>
   );
 }

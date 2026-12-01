@@ -117,8 +117,13 @@ test("payroll run end to end, payslip visible to the employee", async ({ page, b
   const emp = await ctx.newPage();
   await as(emp, APP);
   await emp.goto("/me/payslips");
+  await emp.waitForLoadState("networkidle");
+  // Payslips are private: the employee confirms their password first (Stage 12)
+  await emp.getByRole("button", { name: /Download payslip/ }).first().click();
+  const confirm = emp.getByRole("dialog", { name: "Confirm it's you" });
+  await confirm.getByLabel("Password or PIN").fill(APP.password);
   const dl = emp.waitForEvent("download");
-  await emp.getByRole("link", { name: /Download payslip/ }).first().click();
+  await confirm.getByRole("button", { name: "Confirm" }).click();
   expect((await dl).suggestedFilename()).toMatch(/\.pdf$/);
   await ctx.close();
 });

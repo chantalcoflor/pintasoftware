@@ -936,22 +936,8 @@ export async function generateDocumentAction(
   return { ok: true, message: "Document generated and saved to the 201 file.", data: { uploadId } };
 }
 
-/** An employee asks HR for a Certificate of Employment. */
+/** An employee asks HR for a Certificate of Employment (tracked as a self-service request since Stage 12). */
 export async function requestCoeAction(purpose: string): Promise<Result> {
-  const { user } = await requirePermission();
-  if (!user.employeeId) return fail("Your account isn't linked to an employee record.");
-  await notify(await hrManagerIds(), {
-    kind: "hr.coe_request",
-    title: "COE request",
-    body: `${user.name} needs a Certificate of Employment${purpose ? ` for: ${purpose.slice(0, 200)}` : ""}.`,
-    href: `/admin/hr/employees/${user.employeeId}?tab=documents`,
-  });
-  await audit({
-    actorId: user.id,
-    action: "CREATE",
-    entity: "CoeRequest",
-    entityId: user.employeeId,
-    after: { purpose },
-  });
-  return { ok: true, message: "Request sent to HR. You'll be notified when it's ready." };
+  const { requestCoeAction: request } = await import("@/modules/me/actions");
+  return request(purpose);
 }

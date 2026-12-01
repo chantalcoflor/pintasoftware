@@ -502,8 +502,9 @@ export async function getMyDay(employeeId: string | null) {
       take: 3,
     }),
     db.payslip.findFirst({
-      where: { employeeId, run: { status: { in: ["APPROVED", "PAID", "LOCKED"] } } },
-      orderBy: { createdAt: "desc" },
+      // Only released payslips: the amount isn't shown before HR releases it
+      where: { employeeId, releasedAt: { not: null }, run: { isCurrent: true } },
+      orderBy: { run: { period: { payDate: "desc" } } },
       include: { run: { include: { period: true } } },
     }),
   ]);

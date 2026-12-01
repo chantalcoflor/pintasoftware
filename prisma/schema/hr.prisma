@@ -108,6 +108,7 @@ model Employee {
   clearance           Clearance?
   assets              AssetAssignment[]
   changeRequests      ProfileChangeRequest[]
+  selfServiceRequests SelfServiceRequest[]
   attendanceLogs      AttendanceLog[]
   timesheets          Timesheet[]
   overtimeRequests    OvertimeRequest[]
@@ -402,4 +403,29 @@ model DocumentTemplate {
   body      String   @db.Text
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+/// Employee self-service requests that HR handles: COE and cash advance (Stage 12).
+model SelfServiceRequest {
+  id             String        @id @default(cuid())
+  employeeId     String
+  /// COE | CASH_ADVANCE
+  kind           String
+  purpose        String?
+  amountCentavos Int?
+  /// Cut-offs to repay a cash advance over
+  instalments    Int?
+  status         RequestStatus @default(PENDING)
+  decidedById    String?
+  decidedAt      DateTime?
+  decisionNote   String?
+  /// The generated COE (Upload) or the loan entry created on approval
+  resultId       String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([status, kind])
+  @@index([employeeId, createdAt])
 }

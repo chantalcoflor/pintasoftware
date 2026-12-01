@@ -38,6 +38,8 @@ export const NAV: NavGroup[] = [
       { title: "Payslips", href: "/me/payslips", icon: "ReceiptText", permission: "me.payslips" },
       { title: "Expenses", href: "/me/expenses", icon: "Wallet", permission: "me.expenses" },
       { title: "My jobs", href: "/me/jobs", icon: "HardHat", permission: "me.jobs" },
+      { title: "Requests", href: "/me/requests", icon: "FileText" },
+      { title: "My profile", href: "/me/profile", icon: "UserRound" },
     ],
   },
   {
@@ -45,6 +47,7 @@ export const NAV: NavGroup[] = [
     primaryFor: ["ADMIN"],
     items: [
       { title: "Employees", href: "/admin/hr/employees", icon: "Users", permission: "hr.view" },
+      { title: "Employee requests", href: "/admin/hr/requests", icon: "ClipboardCheck", permission: "hr.manage" },
       { title: "Leave", href: "/admin/leave", icon: "Plane", permission: "leave.approve" },
       {
         title: "Attendance",

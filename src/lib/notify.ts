@@ -2,6 +2,7 @@ import "server-only";
 
 import { db } from "@/lib/db";
 import { sendMail } from "@/lib/email";
+import { PUSH_KINDS, sendPush } from "@/lib/push";
 
 export interface NotifyInput {
   /** "leave.decided", "payslip.ready", "announcement", "job.assigned", … */
@@ -11,6 +12,8 @@ export interface NotifyInput {
   href?: string;
   /** Also e-mail each recipient (respects their emailPreferences[kind] === false opt-out). */
   email?: boolean;
+  /** Also send a phone push to subscribed devices. Defaults to true for the kinds in PUSH_KINDS. */
+  push?: boolean;
 }
 
 /** Create in-app notifications (and optionally e-mails) for a set of users. */
@@ -40,6 +43,9 @@ export async function notify(userIds: readonly string[], input: NotifyInput): Pr
         text: `${input.body ?? ""}${input.href ? `\n\nOpen in Pinta: ${process.env.APP_URL ?? ""}${input.href}` : ""}`,
       }).catch((e: unknown) => console.error("notify email failed", e));
     }
+  }
+  if (input.push ?? PUSH_KINDS.has(input.kind)) {
+    await sendPush(ids, { title: input.title, body: input.body, href: input.href, tag: input.kind }).catch((e: unknown) => console.error("notify push failed", e));
   }
   return ids.length;
 }

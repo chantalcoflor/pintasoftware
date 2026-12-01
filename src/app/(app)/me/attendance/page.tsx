@@ -112,7 +112,7 @@ export default async function MyAttendancePage() {
               )}
             </CardContent>
           </Card>
-          <Card>
+          <Card id="set-kiosk-pin" className="scroll-mt-20">
             <CardHeader>
               <CardTitle>Kiosk PIN</CardTitle>
               <CardDescription>For clocking in on the plant-gate tablet with your employee number.</CardDescription>

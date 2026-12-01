@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { clearPwaCache } from "@/components/pwa/pwa-client";
 import { logoutAction } from "@/lib/auth/actions";
 
 export function UserMenu({ name, role, email }: { name: string; role: string; email: string }) {
@@ -57,7 +58,10 @@ export function UserMenu({ name, role, email }: { name: string; role: string; em
           <KeyRound /> Change password
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onClick={() => void logoutAction()}>
+        <DropdownMenuItem variant="destructive" onClick={() => {
+            clearPwaCache();
+            void logoutAction();
+          }}>
           <LogOut /> Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>

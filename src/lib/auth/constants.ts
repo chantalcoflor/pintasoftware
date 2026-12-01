@@ -14,6 +14,7 @@ export const PUBLIC_PATHS = [
   "/reset-password",
   "/styleguide",
   "/kiosk",
+  "/offline",
   "/portal",
   "/api/integrations",
   "/api/cron",

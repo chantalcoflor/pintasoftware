@@ -218,7 +218,7 @@ test("templates, change requests, COE request, crew list, cron auth", async ({ p
   await me.getByLabel("Note to HR (optional)").fill("E2E new number");
   await me.getByRole("button", { name: "Send to HR for approval" }).click();
   await expect(me.getByText("Sent to HR for approval.")).toBeVisible();
-  await me.getByLabel("Purpose").fill("E2E visa");
+  await me.getByLabel("What is it for?").fill("E2E visa");
   await me.getByRole("button", { name: "Request COE" }).click();
   await expect(me.getByText(/Request sent to HR/)).toBeVisible();
   await ctx.close();

@@ -80,6 +80,16 @@ async function restore() {
       await db.remittance.deleteMany({ where: created });
       await db.ledgerAccount.deleteMany({ where: { ...created, name: { startsWith: "E2E" } } });
       await db.customer.deleteMany({ where: { ...created, name: { startsWith: "E2E" } } });
+      // Employee app test data (Stage 12)
+      const coes = await db.selfServiceRequest.findMany({ where: { ...created, kind: "COE", resultId: { not: null } }, select: { resultId: true } });
+      const coeUploads = coes.map((c) => c.resultId!);
+      await db.employeeDocument.deleteMany({ where: { uploadId: { in: coeUploads } } });
+      await db.upload.deleteMany({ where: { id: { in: coeUploads } } });
+      await db.selfServiceRequest.deleteMany({ where: created });
+      await db.pushSubscription.deleteMany({ where: created });
+      await db.notification.deleteMany({ where: { ...created, kind: { in: ["selfservice.decided", "hr.coe_request", "hr.cash_advance"] } } });
+      await db.rateLimitBucket.deleteMany({ where: { key: { startsWith: "reauth:" } } });
+      await db.user.updateMany({ where: { email: { in: Object.values(E2E_ACCOUNTS).map((a) => a.email) } }, data: { locale: null } });
       // IT console test data
       await db.dataSubjectRequest.deleteMany({ where: created });
       await db.customer.deleteMany({ where: { id: { startsWith: "e2epriv" } } });

@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 
 import { ThemeProvider } from "@/components/common/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -19,6 +21,8 @@ export const metadata: Metadata = {
   description: `${company.productTagline}: CRM and HRIS for ${company.legalName}`,
   applicationName: "Pinta",
   robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "Pinta", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
@@ -28,14 +32,17 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
   return (
-    <html lang="en-PH" className={`${jakarta.variable} h-full`} suppressHydrationWarning>
+    <html lang={locale === "fil" ? "fil-PH" : "en-PH"} className={`${jakarta.variable} h-full`} suppressHydrationWarning>
       <body className="min-h-full">
-        <ThemeProvider>
-          <TooltipProvider>{children}</TooltipProvider>
-          <Toaster richColors position="top-center" />
-        </ThemeProvider>
+        <NextIntlClientProvider>
+          <ThemeProvider>
+            <TooltipProvider>{children}</TooltipProvider>
+            <Toaster richColors position="top-center" />
+          </ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

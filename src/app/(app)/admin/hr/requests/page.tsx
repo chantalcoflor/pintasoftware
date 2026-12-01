@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/common/status-badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { formatManila } from "@/lib/dates";
+import { formatPHP } from "@/lib/money";
+import { DecideSelfService } from "@/modules/me/components/me-client";
 import { DecideRequestButtons } from "@/modules/hr/components/small-forms";
 
-export const metadata: Metadata = { title: "Profile change requests" };
+export const metadata: Metadata = { title: "Employee requests" };
 
 const LABEL: Record<string, string> = {
   address: "Address",
@@ -23,6 +25,11 @@ const LABEL: Record<string, string> = {
 
 export default async function RequestsPage() {
   await requireUser({ permission: "hr.manage", path: "/admin/hr/requests" });
+  const self = await db.selfServiceRequest.findMany({
+    orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+    take: 50,
+    include: { employee: { select: { id: true, firstName: true, lastName: true } } },
+  });
   const reqs = await db.profileChangeRequest.findMany({
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
     take: 50,
@@ -33,11 +40,45 @@ export default async function RequestsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Profile change requests</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Employee requests</h1>
         <p className="text-sm text-muted-foreground">
-          Employees ask to update contact or bank details here; changes apply when you approve.
+          Certificates, cash advances and profile updates that employees send from their phones.
         </p>
       </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Certificates and cash advances</CardTitle>
+          <CardDescription>Approving a COE generates it into the 201 file; approving a cash advance adds it to the loan ledger, deducted each cut-off.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {self.length ? (
+            <ul className="divide-y">
+              {self.map((r) => {
+                const who = `${r.employee.lastName}, ${r.employee.firstName}`;
+                const what = r.kind === "COE" ? "COE" : `cash advance ${formatPHP(r.amountCentavos ?? 0)} over ${r.instalments ?? 1} cut-off(s)`;
+                return (
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                    <span>
+                      <Link href={`/admin/hr/employees/${r.employee.id}`} className="font-medium hover:underline">
+                        {who}
+                      </Link>{" "}
+                      · {what}
+                      <span className="block text-xs text-muted-foreground">
+                        {formatManila(r.createdAt, "MMM d, h:mm a")} · {r.purpose}
+                        {r.decisionNote ? ` · ${r.decisionNote}` : ""}
+                      </span>
+                    </span>
+                    {r.status === "PENDING" ? <DecideSelfService id={r.id} label={`${who} ${r.kind === "COE" ? "COE" : "cash advance"}`} /> : <StatusBadge status={r.status} />}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">None yet.</p>
+          )}
+        </CardContent>
+      </Card>
+      <h2 className="text-lg font-semibold">Profile updates</h2>
       {reqs.length === 0 ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
           No requests yet.

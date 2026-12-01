@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/common/theme-toggle";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { CommandSearch } from "@/components/shell/command-search";
+import { PwaClient } from "@/components/pwa/pwa-client";
 import { MobileTabs } from "@/components/shell/mobile-tabs";
 import { navFor } from "@/components/shell/nav-filter";
 import { QuickAdd } from "@/components/shell/quick-add";
@@ -53,6 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </SidebarInset>
       {isApplicator ? <MobileTabs /> : null}
+      <PwaClient dev={process.env.NODE_ENV !== "production"} />
       <Suspense>
         <FlashToasts />
       </Suspense>

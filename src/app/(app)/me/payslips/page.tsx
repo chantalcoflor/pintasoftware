@@ -1,25 +1,58 @@
-import { Download } from "lucide-react";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
 import { NotLinked } from "@/components/common/not-linked";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/permissions";
-import { formatManila } from "@/lib/dates";
+import { formatManila, toManilaYmd } from "@/lib/dates";
 import { formatPHP } from "@/lib/money";
+import { bir2316Available } from "@/modules/me/annual";
+import { PrivateDownload } from "@/modules/me/components/me-client";
+import { yearTotals } from "@/modules/me/queries";
 import { myPayslips, periodLabel } from "@/modules/payroll/queries";
 
 export const metadata: Metadata = { title: "Payslips" };
 
 export default async function MyPayslipsPage() {
   const { user } = await requireUser({ permission: "me.payslips", path: "/me/payslips" });
-  if (!user.employeeId) return <NotLinked title="Payslips" />;
-  const slips = await myPayslips(user.employeeId);
+  const t = await getTranslations("payslips");
+  if (!user.employeeId) return <NotLinked title={t("title")} />;
+  const today = toManilaYmd();
+  const year = Number(today.slice(0, 4));
+  const [slips, ytd] = await Promise.all([myPayslips(user.employeeId), yearTotals(user.employeeId, year)]);
+  const years = [year, year - 1].filter((y) => bir2316Available(y, today));
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Payslips</h1>
-        <p className="text-sm text-muted-foreground">Your payslips appear here once payroll is marked paid.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
+        <p className="text-sm text-muted-foreground">{t("intro")}</p>
       </div>
+      {ytd.slips ? (
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle>
+              {t("ytd")} ({year})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+              {(
+                [
+                  [t("gross"), ytd.gross],
+                  [t("contributions"), ytd.contributions],
+                  [t("tax"), ytd.tax],
+                  [t("net"), ytd.net],
+                ] as const
+              ).map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-xs text-muted-foreground">{k}</dt>
+                  <dd className="font-semibold tabular-nums">{formatPHP(v)}</dd>
+                </div>
+              ))}
+            </dl>
+          </CardContent>
+        </Card>
+      ) : null}
       {slips.length ? (
         <ul className="grid gap-3 sm:grid-cols-2">
           {slips.map((s) => (
@@ -29,18 +62,13 @@ export default async function MyPayslipsPage() {
                   <div>
                     <p className="font-medium">{s.run.period.code}</p>
                     <p className="text-xs text-muted-foreground">
-                      {periodLabel(s.run.period.code)} · paid {formatManila(s.run.period.payDate, "MMM d")}
+                      {periodLabel(s.run.period.code)} · {t("paid", { date: formatManila(s.run.period.payDate, "MMM d") })}
                     </p>
                     <p className="mt-1 text-lg font-semibold tabular-nums">{formatPHP(s.netCentavos)}</p>
                   </div>
-                  <a
-                    href={`/api/payroll/payslips/${s.id}/pdf`}
-                    download
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                    aria-label={`Download payslip ${s.run.period.code}`}
-                  >
-                    <Download className="size-4" aria-hidden /> PDF
-                  </a>
+                  <PrivateDownload href={`/api/payroll/payslips/${s.id}/pdf`} label={`Download payslip ${s.run.period.code}`}>
+                    PDF
+                  </PrivateDownload>
                 </CardContent>
               </Card>
             </li>
@@ -49,10 +77,25 @@ export default async function MyPayslipsPage() {
       ) : (
         <Card>
           <CardContent>
-            <p className="text-sm text-muted-foreground">No payslips yet.</p>
+            <p className="text-sm text-muted-foreground">{t("none")}</p>
           </CardContent>
         </Card>
       )}
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>BIR 2316</CardTitle>
+          <CardDescription>{t("bir2316Hint")}</CardDescription>
+        </CardHeader>
+        {years.length ? (
+          <CardContent className="flex flex-wrap gap-2">
+            {years.map((y) => (
+              <PrivateDownload key={y} href={`/api/me/bir-2316?year=${y}`} label={t("bir2316", { year: y })}>
+                {t("bir2316", { year: y })}
+              </PrivateDownload>
+            ))}
+          </CardContent>
+        ) : null}
+      </Card>
     </div>
   );
 }

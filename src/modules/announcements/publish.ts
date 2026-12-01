@@ -35,6 +35,7 @@ export async function publishDueAnnouncements(now = new Date()): Promise<number>
       body: a.body.replace(/[#*_>`[\]]/g, "").slice(0, 180),
       href: `/announcements/${a.id}`,
       email: a.priority === "URGENT",
+      push: a.priority === "URGENT",
     });
     sent++;
   }

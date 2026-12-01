@@ -28,8 +28,8 @@ previous one.
 | 9     | Website integration and unified inbox               | ✅ Done |
 | 10    | Engineering, production and inventory               | ✅ Done |
 | 11    | IT admin console                                    | ✅ Done |
-| 12    | Applicator self-service PWA                         | ⏳ Next |
-| 13    | Reports, automations, extras                        | —       |
+| 12    | Applicator self-service PWA                         | ✅ Done |
+| 13    | Reports, automations, extras                        | ⏳ Next |
 | 14    | Security review, testing, go-live                   | —       |
 | 15    | Internal messaging (chats, groups, mentions)        | —       |
 
@@ -91,6 +91,17 @@ previous one.
   log with filters, highlighted sensitive reads and a CSV export that hides pay figures from IT;
   kiosk device revocation; RA 10173 data-subject requests (employee exports go only to HR and
   the employee, customer exports and anonymization) and a backup and test-restore runbook.
+- **Employee phone app** (Stage 12): Pinta installs on a phone (brand-orange icon, opens on the
+  employee home) with a service worker that keeps the app shell and visited /me pages for weak
+  signal and never stores payslips or API data; an offline banner; English or Filipino
+  (next-intl, Filipino wording to be reviewed by CPPMI); home with shortcuts, announcements to
+  acknowledge, today's job with Google Maps directions, the crew lead's number and a safety-gear
+  check before work; field reports that save as drafts on the phone and send themselves when
+  signal returns; payslips with year-to-date totals that ask for the password or kiosk PIN
+  before opening, and an annual compensation summary for BIR 2316 from December; COE and cash
+  advance requests that HR approves (the COE generates into the 201 file, the advance goes on
+  the loan ledger); opt-in phone notifications for leave decisions, payslips, new jobs and
+  urgent announcements. Tested on a 360 px screen over throttled 3G.
 
 ## Try it (development logins)
 

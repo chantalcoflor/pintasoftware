@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { audit } from "@/lib/audit";
 import { AuthError, can, requirePermission } from "@/lib/auth/permissions";
+import { hasRecentReauth } from "@/modules/me/reauth";
 import { slipFileName } from "@/modules/payroll/payslip-layout";
 import { renderPayslip } from "@/modules/payroll/payslip-pdf";
 import { payslipsForPdf, toViews } from "@/modules/payroll/queries";
@@ -14,6 +15,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const [slip] = await payslipsForPdf({ id });
     const own = slip && user.employeeId === slip.employeeId && slip.releasedAt !== null;
     if (!slip || (!own && !can(user, "payroll.view"))) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    // Employees confirm their password or PIN before opening a payslip (a shared or lost phone)
+    if (own && !can(user, "payroll.view") && !(await hasRecentReauth(user.id))) return NextResponse.json({ error: "reauth" }, { status: 403 });
     const [view] = await toViews([slip]);
     const pdf = await renderPayslip(view!);
     await audit({ actorId: user.id, action: own ? "READ_SENSITIVE" : "EXPORT", entity: "Payslip", entityId: slip.id });

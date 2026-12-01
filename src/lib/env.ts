@@ -47,6 +47,11 @@ export const serverEnvSchema = z.object({
   IMAP_PASSWORD: optional,
 
   CRON_SECRET: optional,
+
+  /** Web push (Stage 12). Generate with: npx web-push generate-vapid-keys */
+  VAPID_PUBLIC_KEY: optional,
+  VAPID_PRIVATE_KEY: optional,
+  VAPID_SUBJECT: z.string().default("mailto:coverall.incorporated@gmail.com"),
   PAYROLL_FIXTURE_PATH: optional,
 });
 
@@ -90,3 +95,4 @@ export const isMessengerConfigured = (): boolean =>
   Boolean(env().META_APP_SECRET && env().MESSENGER_PAGE_TOKEN);
 export const isViberConfigured = (): boolean => Boolean(env().VIBER_BOT_TOKEN);
 export const isImapConfigured = (): boolean => Boolean(env().IMAP_USER && env().IMAP_PASSWORD);
+export const isPushConfigured = (): boolean => Boolean(env().VAPID_PUBLIC_KEY && env().VAPID_PRIVATE_KEY);
