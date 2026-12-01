@@ -80,6 +80,13 @@ async function restore() {
       await db.remittance.deleteMany({ where: created });
       await db.ledgerAccount.deleteMany({ where: { ...created, name: { startsWith: "E2E" } } });
       await db.customer.deleteMany({ where: { ...created, name: { startsWith: "E2E" } } });
+      // IT console test data
+      await db.dataSubjectRequest.deleteMany({ where: created });
+      await db.customer.deleteMany({ where: { id: { startsWith: "e2epriv" } } });
+      await db.user.deleteMany({ where: { ...created, email: { startsWith: "e2e-it-" } } });
+      await db.role.deleteMany({ where: { ...created, isBuiltIn: false, key: { startsWith: "E2E_" } } });
+      await db.setting.deleteMany({ where: { key: { startsWith: "secret." }, updatedAt: { gte: since } } });
+      await db.setting.updateMany({ where: { key: "audit.retentionYears", updatedAt: { gte: since } }, data: { value: "5" } });
       // Payroll test runs (payslips and lines cascade with the run)
       await db.loanLedgerEntry.deleteMany({ where: created });
       await db.adjustment.deleteMany({ where: created });

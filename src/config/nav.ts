@@ -127,6 +127,9 @@ export const NAV: NavGroup[] = [
       },
       { title: "Audit log", href: "/it/audit", icon: "ScrollText", permission: "audit.view" },
       { title: "System health", href: "/it/health", icon: "Activity", permission: "it.settings" },
+      { title: "Devices", href: "/it/devices", icon: "Fingerprint", permission: "it.settings" },
+      { title: "Data privacy", href: "/it/privacy", icon: "ShieldCheck", permission: "it.settings" },
+      { title: "Settings", href: "/it/settings", icon: "Landmark", permission: "it.settings" },
     ],
   },
   {

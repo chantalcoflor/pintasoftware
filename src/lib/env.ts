@@ -65,6 +65,11 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
   return parsed.data;
 }
 
+/** Drop the parsed environment so the next env() call re-reads process.env (after IT saves a secret). */
+export function resetEnvCache() {
+  cached = undefined;
+}
+
 export function env(): ServerEnv {
   cached ??= parseServerEnv(process.env);
   return cached;

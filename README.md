@@ -27,8 +27,8 @@ previous one.
 | 8     | Accounting (light double-entry)                     | ✅ Done |
 | 9     | Website integration and unified inbox               | ✅ Done |
 | 10    | Engineering, production and inventory               | ✅ Done |
-| 11    | IT admin console                                    | ⏳ Next |
-| 12    | Applicator self-service PWA                         | —       |
+| 11    | IT admin console                                    | ✅ Done |
+| 12    | Applicator self-service PWA                         | ⏳ Next |
 | 13    | Reports, automations, extras                        | —       |
 | 14    | Security review, testing, go-live                   | —       |
 | 15    | Internal messaging (chats, groups, mentions)        | —       |
@@ -80,6 +80,17 @@ previous one.
   batches with QC and lots, and demand-based suggestions; inventory across plant, production and
   trucks with FIFO costing, no negative stock without approval, transfers, adjustments, counts,
   low-stock alerts, and purchase orders (approve, PDF, partial receipts, billing).
+- **IT admin console** (Stage 11): users (create with a one-time temporary password, link to an
+  employee or not, change role with a second confirmation and an alert to every Admin for
+  Admin changes, deactivate, unlock, force password reset, sign out everywhere, require 2FA
+  per role); a data-driven role and permission matrix with a diff preview, clone-a-role and
+  guards so IT can never grant itself salary or payroll access; integration credentials stored
+  encrypted and shown masked (environment variables win), webhook-secret rotation and connection
+  tests; system settings; system health (database, every background job's last run, queues,
+  storage, disk, last backup, the last 200 server errors with personal data stripped); an audit
+  log with filters, highlighted sensitive reads and a CSV export that hides pay figures from IT;
+  kiosk device revocation; RA 10173 data-subject requests (employee exports go only to HR and
+  the employee, customer exports and anonymization) and a backup and test-restore runbook.
 
 ## Try it (development logins)
 

@@ -9,6 +9,8 @@ import { formatManila } from "@/lib/dates";
 import { env, isEmailConfigured, isImapConfigured, isMessengerConfigured, isViberConfigured, isWebsiteApiConfigured, isWebsiteWebhookConfigured, isWhatsAppConfigured } from "@/lib/env";
 import { websiteFetch } from "@/lib/integrations/website/client";
 import { RetryOutbox, RetryWebsiteOutbox, RunSync } from "@/modules/crm/components/ops-buttons";
+import { IntegrationTests, SecretRow } from "@/modules/it/components/it-client";
+import { secretStatus } from "@/modules/it/service";
 
 export const metadata: Metadata = { title: "Integrations" };
 
@@ -24,6 +26,7 @@ export default async function IntegrationsPage() {
     db.outbox.findMany({ where: { status: "FAILED" }, orderBy: { updatedAt: "desc" }, take: 30 }),
     db.outbox.count({ where: { status: "PENDING" } }),
   ]);
+  const secrets = await secretStatus();
   let websiteOps: unknown = null;
   let websiteOpsError: string | null = null;
   if (isWebsiteApiConfigured()) {
@@ -64,6 +67,27 @@ export default async function IntegrationsPage() {
               </li>
             ))}
           </ul>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Credentials</CardTitle>
+          <CardDescription>Stored encrypted (AES-256-GCM) and shown masked. A value set in the server environment always wins and can only be changed there.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="divide-y">
+            {secrets.map((x) => (
+              <SecretRow key={x.key} k={x.key} source={x.source} display={x.display} />
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Test connections</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <IntegrationTests />
         </CardContent>
       </Card>
       <Card>

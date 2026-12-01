@@ -209,8 +209,9 @@ test("inspection → quotation → job order → field reports → completion", 
   await page.getByRole("button", { name: "Mark sent" }).click();
   await expect(page.getByText(/Marked sent/)).toBeVisible();
   await page.getByRole("button", { name: "Accepted" }).click();
-  await expect(page.getByText(/Accepted/).first()).toBeVisible();
+  await expect(page.getByText("Accepted; the lead is won.")).toBeVisible();
   await page.reload();
+  await page.waitForLoadState("networkidle");
   await page.getByRole("link", { name: "Create job order" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("New job order from QTN-");
   await page.waitForLoadState("networkidle");
