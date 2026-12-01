@@ -14,6 +14,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // First imports of heavy modules (argon2, mailparser, Prisma types) can be slow on a busy machine
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     include: [
       "src/**/*.test.ts",
       "src/**/*.test.tsx",
@@ -21,5 +24,12 @@ export default defineConfig({
       "tests/payroll/**/*.test.ts",
     ],
     exclude: ["tests/e2e/**", "node_modules/**"],
+    coverage: {
+      provider: "v8",
+      // Stage 14 target: 90% on the payroll engine and src/lib (`npm run test:coverage`)
+      include: ["src/modules/payroll/engine/**", "src/lib/**"],
+      exclude: ["**/*.test.ts"],
+      thresholds: { lines: 90, statements: 90 },
+    },
   },
 });

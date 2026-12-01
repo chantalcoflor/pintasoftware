@@ -69,7 +69,10 @@ export async function decideLeave(
     );
     return before;
   });
-  if (decision === "APPROVED") await markLeaveOnTimesheets(leaveId);
+  if (decision === "APPROVED") {
+    await markLeaveOnTimesheets(leaveId);
+    await (await import("@/modules/automations/engine")).fireAndForget("leave.approved", leaveId);
+  }
   const userId = leave.employee.user?.id;
   if (userId) {
     const range =

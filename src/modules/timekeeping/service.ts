@@ -131,7 +131,8 @@ export async function kioskPunch(deviceTokenHash: string, employeeNo: string, pi
   const device = await db.kioskDevice.findUnique({ where: { tokenHash: deviceTokenHash } });
   if (!device || device.revokedAt) throw new TimekeepingError("This tablet isn't registered as a kiosk.");
   const emp = await db.employee.findUnique({ where: { employeeNo: employeeNo.trim() }, include: { user: true } });
-  if (!emp?.user?.kioskPinHash || emp.user.kioskPinHash !== kioskPinHash(emp.user.id, pin)) {
+  // Separated or deactivated people can't punch, even if they remember their PIN
+  if (!emp?.user?.isActive || (emp.separationDate !== null && emp.separationDate < new Date(`${toManilaYmd()}T00:00:00Z`)) || !emp.user.kioskPinHash || emp.user.kioskPinHash !== kioskPinHash(emp.user.id, pin)) {
     throw new TimekeepingError("Wrong employee number or PIN.");
   }
   const last = await db.attendanceLog.findFirst({

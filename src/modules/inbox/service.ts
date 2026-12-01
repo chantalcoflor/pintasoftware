@@ -186,6 +186,7 @@ export async function ingestInbound(input: InboundInput) {
   const customer = await upsertCustomer(input.customer);
   let conv = await db.conversation.findUnique({ where: { channel_externalThreadId: { channel: input.channel, externalThreadId: input.externalThreadId } } });
   const isNew = !conv;
+  let createdLeadId: string | null = null;
   if (!conv) {
     let leadId = input.leadId ?? null;
     if (!leadId && input.createLead) {
@@ -203,6 +204,7 @@ export async function ingestInbound(input: InboundInput) {
         },
       });
       leadId = lead.id;
+      createdLeadId = lead.id;
     }
     const sla = await setting<number>("inbox.firstResponseMinutes", 60);
     const assignee = await pickAssignee({ leadType: input.leadType, provinceCode: customer.provinceCode });
@@ -247,6 +249,7 @@ export async function ingestInbound(input: InboundInput) {
     },
   });
   if (isNew) await maybeAutoAcknowledge(conv.id, at);
+  if (createdLeadId) await (await import("@/modules/automations/engine")).fireAndForget("lead.created", createdLeadId);
   return { conversationId: conv.id, messageId: msg.id, duplicate: false, isNew };
 }
 

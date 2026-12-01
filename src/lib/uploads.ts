@@ -5,6 +5,8 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
 import { db } from "@/lib/db";
+import { scanUpload } from "@/lib/malware-scan";
+import { rateLimit } from "@/lib/rate-limit";
 
 /**
  * File storage for uploads (201 documents, photos, receipts, selfies).
@@ -70,6 +72,11 @@ export async function saveUpload(
   const mime = sniffMime(buf);
   if (!mime || !ALLOWED_MIME.has(mime))
     throw new UploadError("Only PDF, JPG, PNG, WEBP or HEIC files are allowed.");
+  // At most 60 files per person per 10 minutes (public forms rate-limit by address themselves)
+  if (opts.ownerId && !(await rateLimit(`upload:${opts.ownerId}`, 60, 10 * 60_000)))
+    throw new UploadError("Too many uploads at once. Wait a few minutes and try again.");
+  const scan = await scanUpload(buf, mime);
+  if (!scan.clean) throw new UploadError(`This file was refused by the virus scan${scan.reason ? ` (${scan.reason})` : ""}.`);
   const ext = {
     "application/pdf": "pdf",
     "image/jpeg": "jpg",

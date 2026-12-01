@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
+import { markApplicantHiredAction } from "@/modules/hr/recruitment-actions";
 import { createEmployeeAction } from "../actions";
 import { dailyEquivalentCentavos, defaultProbationEnd, validateProbationEnd } from "../rules";
 
@@ -74,6 +75,8 @@ export function NewEmployeeWizard({
   roles,
   minimumDailyCentavos,
   today,
+  prefill,
+  applicantId,
 }: {
   departments: Opt[];
   positions: Opt[];
@@ -82,6 +85,9 @@ export function NewEmployeeWizard({
   roles: Array<{ key: string; label: string }>;
   minimumDailyCentavos: number | null;
   today: string;
+  /** From recruitment: "Convert to employee" (Stage 13) */
+  prefill?: { firstName?: string; lastName?: string; mobile?: string; personalEmail?: string; departmentId?: string };
+  applicantId?: string;
 }) {
   const [step, setStep] = useState(0);
   const [pending, start] = useTransition();
@@ -127,6 +133,7 @@ export function NewEmployeeWizard({
     createAccount: true,
     email: "",
     roleKey: "APPLICATOR",
+    ...prefill,
   });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
@@ -220,6 +227,7 @@ export function NewEmployeeWizard({
         return;
       }
       setDone(r.data!);
+      if (applicantId) await markApplicantHiredAction(applicantId, r.data!.id);
       toast.success(r.message ?? "Employee added.");
     });
   };

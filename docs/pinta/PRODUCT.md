@@ -136,21 +136,26 @@ SUPERVISOR, WAREHOUSE) can be added without auth-layer code changes.
 
 ✓ = full, R = read, Own = own records only, — = none.
 
-| Area                                  | Admin                  | Engineering                 | IT Admin            | Applicator                    |
-| ------------------------------------- | ---------------------- | --------------------------- | ------------------- | ----------------------------- |
-| Employees and 201 files               | ✓                      | R (crew list only)          | R (no salary)       | Own                           |
-| Payroll, payslips                     | ✓                      | —                           | —                   | Own payslips                  |
-| Accounting                            | ✓                      | —                           | —                   | —                             |
-| Expense claims                        | ✓ approve, reimburse   | File own                    | File own            | File own                      |
-| Leave approvals                       | ✓                      | Approve own crew (optional) | —                   | File own                      |
-| Attendance                            | ✓                      | R (crew)                    | —                   | Own clock in/out              |
-| Announcements                         | ✓ post to all          | Post to own department      | Post system notices | Read                          |
-| Company calendar                      | ✓ edit all departments | Edit Engineering/Production | Edit IT             | Read + own leave              |
-| Inbox, leads, quotations              | R                      | ✓                           | —                   | —                             |
-| Job orders, inspections               | R                      | ✓                           | —                   | Own assigned jobs             |
-| Production, inventory                 | R + approve large adjustments and POs | ✓            | —                   | Log materials used on own job |
-| Quotation discounts above the limit   | Approve                | Up to the limit [CONFIRM 10%] | —                 | —                             |
-| Users, roles, integrations, audit log | R audit log            | —                           | ✓                   | —                             |
+| Area                                  | Admin                                 | Engineering                   | IT Admin            | Applicator                         |
+| ------------------------------------- | ------------------------------------- | ----------------------------- | ------------------- | ---------------------------------- |
+| Employees and 201 files               | ✓                                     | R (crew list only)            | R (no salary)       | Own                                |
+| Payroll, payslips                     | ✓                                     | —                             | —                   | Own payslips                       |
+| Accounting                            | ✓                                     | —                             | —                   | —                                  |
+| Expense claims                        | ✓ approve, reimburse                  | File own                      | File own            | File own                           |
+| Leave approvals                       | ✓                                     | Approve own crew (optional)   | —                   | File own                           |
+| Attendance                            | ✓                                     | R (crew)                      | —                   | Own clock in/out                   |
+| Announcements                         | ✓ post to all                         | Post to own department        | Post system notices | Read                               |
+| Company calendar                      | ✓ edit all departments                | Edit Engineering/Production   | Edit IT             | Read + own leave                   |
+| Inbox, leads, quotations              | R                                     | ✓                             | —                   | —                                  |
+| Job orders, inspections               | R                                     | ✓                             | —                   | Own assigned jobs                  |
+| Production, inventory                 | R + approve large adjustments and POs | ✓                             | —                   | Log materials used on own job      |
+| Quotation discounts above the limit   | Approve                               | Up to the limit [CONFIRM 10%] | —                   | —                                  |
+| Users, roles, integrations, audit log | R audit log                           | —                             | ✓                   | —                                  |
+| Reports                               | ✓ all                                 | Sales and operations          | —                   | —                                  |
+| Automations (rule builder)            | ✓                                     | ✓                             | —                   | —                                  |
+| Recruitment                           | ✓                                     | —                             | —                   | —                                  |
+| Training certificates, incidents      | ✓                                     | R + report incidents          | —                   | Report incidents, own certificates |
+| Pinta assistant                       | ✓ (own data scope)                    | ✓ (own data scope)            | ✓ (no salaries)     | —                                  |
 
 ### Development seed accounts
 
@@ -342,6 +347,28 @@ channels for every user; replies, @mentions, attachments, reactions, edit/delete
 messages, read receipts, unread badges, pinned messages, search, mute, notifications for
 mentions and DMs, sharing Pinta records (job orders, quotations, leave) into a chat, and
 retention and audit settings under RA 10173.
+
+How it works:
+
+- **Who**: everyone with `chat.use` (every role by default; IT can take it away per role).
+- **Conversations**: direct messages (one per pair of people), groups (an owner renames, adds and
+  removes; anyone can leave), one channel per department (members follow HR: new hires join,
+  transfers move, separated people leave) and a company channel for everyone.
+- **Messages**: up to 4,000 characters; replies; @username mentions (and @everyone in groups and
+  channels); PDF and image attachments (permission-checked: only the chat's members can open them);
+  six reactions; editing and deleting your own message for 24 hours (deleted messages leave a note);
+  pinned messages; "Seen by" on your last message; search across your conversations.
+- **Notifications**: direct messages and mentions notify (in Pinta and on the phone when push is
+  on); @everyone notifies the whole group; muting (8 hours, a week, always) silences everything
+  except mentions of you.
+- **Sharing records**: job orders, quotations, inspections, leave requests, leads and
+  announcements can be shared into a chat as a card. You can only share what you can open, and the
+  receiver still needs their own permission to open it. Payslips and 201 files can't be shared.
+- **Privacy (RA 10173)**: messages older than IT's retention setting (IT → Settings, 0 = keep) are
+  deleted by the daily job; deletions and group changes are audited (message text is not copied
+  into the audit log); an employee's data export includes the messages they sent.
+- **Updates**: the open chat checks for new messages every few seconds and the header badge every
+  30 seconds (no always-on connection needed, so it works on Vercel and on weak signal).
 
 ## Open questions for CPPMI (`[CONFIRM]`)
 

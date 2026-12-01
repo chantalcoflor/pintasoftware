@@ -152,9 +152,10 @@ export async function attendanceFromTimesheets(periodId: string, employeeIds: st
 
 // ── Runs ────────────────────────────────────────────────────────────────────
 
-async function payrollEmployees() {
+/** Everyone on the payroll for a cut-off, including people separated during or after it (their last days are paid). */
+async function payrollEmployees(periodStart: Date, periodEnd: Date) {
   return db.employee.findMany({
-    where: { status: { in: [...ACTIVE] }, payProfile: { isNot: null } },
+    where: { payProfile: { isNot: null }, dateHired: { lte: periodEnd }, OR: [{ status: { in: [...ACTIVE] } }, { separationDate: { gte: periodStart } }] },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     select: { id: true, employeeNo: true, firstName: true, lastName: true, user: { select: { id: true } } },
   });
@@ -165,7 +166,7 @@ export async function createRun(code: string, mode: "LEGACY" | "COMPLIANT", acto
   const c = cutoffFromCode(code);
   const period = await ensurePeriod(c.year, c.month, c.period);
   if (period.status === "LOCKED" || period.status === "PAID") throw new PayrollError("That cut-off is already paid. Open an adjustment in the next cut-off instead.");
-  const emps = await payrollEmployees();
+  const emps = await payrollEmployees(period.startDate, period.endDate);
   const attendance = await attendanceFromTimesheets(period.id, emps.map((e) => e.id));
   const run = await db.$transaction(async (tx) => {
     await tx.payrollRun.updateMany({ where: { periodId: period.id, isCurrent: true }, data: { isCurrent: false } });
@@ -179,7 +180,8 @@ export async function createRun(code: string, mode: "LEGACY" | "COMPLIANT", acto
 export async function rebuildAttendance(runId: string, actorId: string) {
   const run = await db.payrollRun.findUniqueOrThrow({ where: { id: runId } });
   assertEditable(run.status);
-  const emps = await payrollEmployees();
+  const p = await db.payrollPeriod.findUniqueOrThrow({ where: { id: run.periodId }, select: { startDate: true, endDate: true } });
+  const emps = await payrollEmployees(p.startDate, p.endDate);
   const fresh = await attendanceFromTimesheets(run.periodId, emps.map((e) => e.id));
   const old = (run.attendance ?? {}) as unknown as AttendanceGrid;
   for (const [id, row] of Object.entries(old)) if (row.edited) fresh[id] = { ...row, base: fresh[id]?.base ?? row.base };
@@ -471,6 +473,7 @@ export async function approveRun(runId: string, actorId: string) {
     await tx.payrollPeriod.update({ where: { id: run.periodId }, data: { status: "APPROVED" } });
     await audit({ actorId, action: "APPROVE", entity: "PayrollRun", entityId: runId, before: { status: run.status }, after: { status: "APPROVED" } }, tx);
   }, { timeout: 60_000, maxWait: 10_000 });
+  await (await import("@/modules/automations/engine")).fireAndForget("payroll.approved", runId);
 }
 
 export async function reopenRun(runId: string, actorId: string) {

@@ -29,9 +29,9 @@ previous one.
 | 10    | Engineering, production and inventory               | ✅ Done |
 | 11    | IT admin console                                    | ✅ Done |
 | 12    | Applicator self-service PWA                         | ✅ Done |
-| 13    | Reports, automations, extras                        | ⏳ Next |
-| 14    | Security review, testing, go-live                   | —       |
-| 15    | Internal messaging (chats, groups, mentions)        | —       |
+| 13    | Reports, automations, extras                        | ✅ Done |
+| 14    | Security review, testing, go-live                   | ✅ Done |
+| 15    | Internal messaging (chats, groups, mentions)        | ⏳ Next |
 
 ## What works so far
 
@@ -102,6 +102,33 @@ previous one.
   advance requests that HR approves (the COE generates into the 201 file, the advance goes on
   the loan ledger); opt-in phone notifications for leave decisions, payslips, new jobs and
   urgent announcements. Tested on a 360 px screen over throttled 3G.
+- **Reports, automations and extras** (Stage 13): a reports hub filtered by role (HR headcount,
+  turnover, tenure, probation outcomes, attendance and lateness, leave usage; payroll cost by
+  department and job, overtime, contributions; leads by source, funnel, response time vs SLA,
+  quotations won and lost, website vs project revenue, top customers, agent referrals; job
+  margin, m² per crew, materials variance, production output, stock value and slow movers),
+  each with chart, table, Excel export and an optional Monday e-mail; a no-code automation
+  builder with CPPMI's five default rules (quotation follow-up, inspection reminder, post-job
+  satisfaction message, warranty re-coating offer, 201 document expiry); light recruitment with
+  a public careers page, pipeline, interviews on the calendar and "convert to employee";
+  annual reviews with KPIs per position and self-reviews; training certificates that block crew
+  assignment when missing or expired; incident and near-miss reports from the field; assets and
+  PPE with returns on offboarding; a customer link per job (progress, photos, sign-off, no
+  login); and an optional Pinta assistant that answers only from data the person may see,
+  drafts inbox replies for review, logs every prompt and never sends payroll or 201 data out.
+  Hiring now sets up payroll automatically, and a separation follows through everywhere (last
+  cut-off paid, leave after the last day cancelled, crews updated, kiosk PIN and phone alerts off).
+- **Security review, testing and go-live** (Stage 14): a security review
+  (docs/pinta/security-review.md) that found and fixed an account-takeover hole in password
+  resets, a 2FA reset gap, and more; a test that walks every route and server action and fails if
+  one lacks a session and permission check; Content-Security-Policy, HSTS and the other secure
+  headers; throttling for bad webhook signatures and uploads, a malware-scan hook, a tested
+  encryption-key rotation script and PII redaction in error logs; unit coverage above 90% on the
+  payroll engine and src/lib; end-to-end journeys per role (hire → leave → payroll → payslip;
+  website lead → quotation → job on the phone; deactivate → signed out); a fictional demo dataset
+  for training (60 employees, 3 months of attendance, 6 paid payroll runs, 200 leads); and
+  deployment docs, runbooks (go-live, payroll day, secrets, roles, rate tables) and user guides for
+  each role with a one-page applicator quick start.
 
 ## Try it (development logins)
 
@@ -142,7 +169,10 @@ both. Pinta talks to the website only through its signed webhooks and `/api/v1`.
    `AUTH_SECRET` and once for `DATA_ENCRYPTION_KEY`. Back up the encryption key separately.
 6. Start a local database: `npm run db:start` (Prisma's built-in Postgres) and put the TCP URL
    it prints into `DATABASE_URL`. Keep `DATABASE_POOL_MAX="1"` for this local database.
-7. Create the tables: `npm run db:migrate` (from Stage 2).
+7. Create the tables: `npm run db:deploy` (applies every migration). Don't use `db:migrate`
+   (`prisma migrate dev`) with the local `prisma dev` database: there every database name is the
+   same database, so its shadow-database reset erases your data. For schema changes, see
+   `.env.example` (`prisma migrate diff` + `prisma db execute`).
 8. Load seed data and the four sample logins: `npm run db:seed` (from Stage 3).
 9. Run the app: `npm run dev` and open <http://localhost:3000> (the styleguide is at
    `/styleguide` in development).
@@ -154,13 +184,23 @@ blank and those features stay hidden.
 
 ## Scripts
 
-| Script                                 | What it does                                            |
-| -------------------------------------- | ------------------------------------------------------- |
-| `dev` / `build` / `start`              | Next.js dev server, production build, production server |
-| `typecheck` / `lint` / `format`        | TypeScript, ESLint, Prettier                            |
-| `test` / `test:e2e`                    | Vitest unit tests, Playwright end-to-end tests          |
-| `db:start` / `db:stop`                 | Local Prisma Postgres                                   |
-| `db:migrate` / `db:seed` / `db:studio` | Migrations, seed data, Prisma Studio                    |
+| Script                                | What it does                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------- |
+| `dev` / `build` / `start`             | Next.js dev server, production build, production server                   |
+| `typecheck` / `lint` / `format`       | TypeScript, ESLint, Prettier                                              |
+| `test` / `test:e2e`                   | Vitest unit tests, Playwright end-to-end tests                            |
+| `test:coverage`                       | Unit tests with the 90% coverage gate (payroll engine, src/lib)           |
+| `db:start` / `db:stop`                | Local Prisma Postgres                                                     |
+| `db:deploy` / `db:seed` / `db:studio` | Apply migrations, seed data, Prisma Studio                                |
+| `db:seed-demo`                        | Fictional demo dataset for training (only into a database named `*demo*`) |
+| `db:backup`                           | `pg_dump` backup and "last backup" time (docs/pinta/ops.md)               |
+| `keys:rotate`                         | Re-encrypt sensitive fields with a new `DATA_ENCRYPTION_KEY`              |
+
+## Documentation
+
+- [Product brief](docs/pinta/PRODUCT.md) · [Deploying](docs/pinta/deploy.md) · [Operations and backups](docs/pinta/ops.md) · [Security review](docs/pinta/security-review.md)
+- Runbooks: [go-live](docs/pinta/runbooks/go-live-checklist.md), [payroll day](docs/pinta/runbooks/payroll-day.md), [rotating secrets](docs/pinta/runbooks/rotating-secrets.md), [adding a role](docs/pinta/runbooks/adding-a-role.md), [updating rate tables](docs/pinta/runbooks/updating-rate-tables.md)
+- User guides: [Admin](docs/pinta/guides/admin.md), [Engineering](docs/pinta/guides/engineering.md), [IT](docs/pinta/guides/it.md), [every employee](docs/pinta/guides/employee.md), [applicator quick start](docs/pinta/guides/applicator-quick-start.md)
 
 ## Project layout
 

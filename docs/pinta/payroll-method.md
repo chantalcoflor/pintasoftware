@@ -17,9 +17,9 @@ Open decisions are in [payroll-open-questions.md](payroll-open-questions.md).
 
 ## Pay periods
 
-| Cut-off | Covers                         | Paid                        |
-| ------- | ------------------------------ | --------------------------- |
-| A       | 26th of last month to the 10th | 15th                        |
+| Cut-off | Covers                         | Paid                         |
+| ------- | ------------------------------ | ---------------------------- |
+| A       | 26th of last month to the 10th | 15th                         |
 | B       | 11th to 25th                   | 30th (28th/29th in February) |
 
 A pay date on a Sunday or holiday moves to the previous working day. The days are editable
@@ -27,23 +27,23 @@ A pay date on a Sunday or holiday moves to the previous working day. The days ar
 
 ## Lines, today and in Pinta
 
-| Line             | Workbook formula                                                                    | Cut-off | Pinta                                          |
-| ---------------- | ----------------------------------------------------------------------------------- | ------- | ---------------------------------------------- |
-| Rate per hour    | Hourly staff: per person. Monthly staff: monthly × 12 ÷ 261 ÷ 8                     | —       | Same; 261 is a setting                         |
-| Basic salary     | Hourly: hours × rate. Monthly: half the monthly salary                              | A and B | Same                                           |
-| Allowance        | Hours × ₱25, ₱12.50 or ₱6.25, or a fixed amount                                     | A and B | Per-employee allowance, per hour or fixed      |
-| Overtime         | OT hours × 1.25 × rate, every day type                                              | A and B | Legacy: flat 125%. Compliant: DOLE multipliers |
-| SL/VL            | Leave hours × rate                                                                  | A and B | Approved paid leave × rate                     |
-| Regular holiday  | Holiday hours × rate (100%); hours worked on the holiday added on top               | A and B | Unworked 100%, worked 200% (compliant)         |
-| Load allowance   | Fixed amount per cut-off                                                            | A and B | Recurring earning                              |
-| Transpo          | Attendance column, not on the payslip                                               | A and B | Own earning line                               |
-| Pag-IBIG         | ₱200 flat                                                                           | A       | Legacy flat; compliant from the table, in A    |
-| Withholding tax  | Typed by hand for the few above the threshold                                       | A       | Computed from the BIR table (setting)          |
-| SSS              | Table lookup on A + B gross (allowance and OT included); EE share includes MPF      | B       | Same lookup, table versioned                   |
-| PhilHealth       | 4.5% ÷ 2 of B basic + A total basic (with SL/VL and holiday)                        | B       | 2.5% of A + B total basic, floor and ceiling   |
-| Cash advance     | Salary Loan sheet: balance + new advance − salary deduction                         | A and B | Loan ledger; instalment stops at zero          |
-| SSS loan, Pag-IBIG loan, water | Fixed amounts typed in (water and Pag-IBIG loan in B)                 | A or B  | Recurring deductions                           |
-| 13th month       | Monthly basic (with SL/VL and holiday) from December to November ÷ 12               | December | Same December–November window (setting)       |
+| Line                           | Workbook formula                                                               | Cut-off  | Pinta                                          |
+| ------------------------------ | ------------------------------------------------------------------------------ | -------- | ---------------------------------------------- |
+| Rate per hour                  | Hourly staff: per person. Monthly staff: monthly × 12 ÷ 261 ÷ 8                | —        | Same; 261 is a setting                         |
+| Basic salary                   | Hourly: hours × rate. Monthly: half the monthly salary                         | A and B  | Same                                           |
+| Allowance                      | Hours × ₱25, ₱12.50 or ₱6.25, or a fixed amount                                | A and B  | Per-employee allowance, per hour or fixed      |
+| Overtime                       | OT hours × 1.25 × rate, every day type                                         | A and B  | Legacy: flat 125%. Compliant: DOLE multipliers |
+| SL/VL                          | Leave hours × rate                                                             | A and B  | Approved paid leave × rate                     |
+| Regular holiday                | Holiday hours × rate (100%); hours worked on the holiday added on top          | A and B  | Unworked 100%, worked 200% (compliant)         |
+| Load allowance                 | Fixed amount per cut-off                                                       | A and B  | Recurring earning                              |
+| Transpo                        | Attendance column, not on the payslip                                          | A and B  | Own earning line                               |
+| Pag-IBIG                       | ₱200 flat                                                                      | A        | Legacy flat; compliant from the table, in A    |
+| Withholding tax                | Typed by hand for the few above the threshold                                  | A        | Computed from the BIR table (setting)          |
+| SSS                            | Table lookup on A + B gross (allowance and OT included); EE share includes MPF | B        | Same lookup, table versioned                   |
+| PhilHealth                     | 4.5% ÷ 2 of B basic + A total basic (with SL/VL and holiday)                   | B        | 2.5% of A + B total basic, floor and ceiling   |
+| Cash advance                   | Salary Loan sheet: balance + new advance − salary deduction                    | A and B  | Loan ledger; instalment stops at zero          |
+| SSS loan, Pag-IBIG loan, water | Fixed amounts typed in (water and Pag-IBIG loan in B)                          | A or B   | Recurring deductions                           |
+| 13th month                     | Monthly basic (with SL/VL and holiday) from December to November ÷ 12          | December | Same December–November window (setting)        |
 
 ## Step by step (per employee, per cut-off)
 

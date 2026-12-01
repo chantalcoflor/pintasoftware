@@ -5,15 +5,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { company } from "@/config/company";
 import { requireUser } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
-import { MANILA_TZ } from "@/lib/dates";
+import { formatManila, MANILA_TZ } from "@/lib/dates";
 import { ItSetting } from "@/modules/it/components/it-client";
 
 export const metadata: Metadata = { title: "System settings" };
 
 export default async function ItSettingsPage() {
   await requireUser({ permission: "it.settings", path: "/it/settings" });
-  const settings = await db.setting.findMany({ where: { key: { in: ["audit.retentionYears", "website.catalogWrite", "messaging.retentionDays", "payroll.cutoffs", "leave.supervisorApproval", "payroll.engineMode"] } } });
+  const settings = await db.setting.findMany({ where: { key: { in: ["audit.retentionYears", "website.catalogWrite", "messaging.retentionDays", "assistant.enabled", "assistant.useClaude", "payroll.cutoffs", "leave.supervisorApproval", "payroll.engineMode"] } } });
   const get = (k: string, d: string) => String(settings.find((s) => s.key === k)?.value ?? d);
+  const prompts = await db.assistantPrompt.findMany({ orderBy: { createdAt: "desc" }, take: 20, select: { id: true, prompt: true, createdAt: true, userId: true } });
+  const askers = new Map((await db.user.findMany({ where: { id: { in: prompts.map((p) => p.userId) } }, select: { id: true, name: true, email: true } })).map((u) => [u.id, u.name ?? u.email]));
   return (
     <div className="space-y-5">
       <div>
@@ -26,7 +28,31 @@ export default async function ItSettingsPage() {
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-3">
           <ItSetting k="audit.retentionYears" label="Keep audit logs for [CONFIRM 5 years]" value={get("audit.retentionYears", "5")} options={[["3", "3 years"], ["5", "5 years"], ["7", "7 years"], ["10", "10 years"]]} />
+          <ItSetting k="assistant.enabled" label="Pinta assistant" value={get("assistant.enabled", "false")} options={[["false", "Off"], ["true", "On for roles with assistant.use"]]} />
+          <ItSetting k="assistant.useClaude" label="Assistant wording by Claude (needs ANTHROPIC_API_KEY; never sends payroll or 201 data)" value={get("assistant.useClaude", "false")} options={[["false", "No: answers from Pinta only"], ["true", "Yes"]]} />
           <ItSetting k="website.catalogWrite" label="Let inventory mark website products unavailable" value={get("website.catalogWrite", "false")} options={[["false", "No (read-only catalog)"], ["true", "Yes (needs catalog:write on the API key)"]]} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Assistant log</CardTitle>
+          <CardDescription>The last 20 questions asked (every prompt is kept). Payroll and 201 questions are answered inside Pinta only.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {prompts.length ? (
+            <ul className="divide-y text-sm">
+              {prompts.map((p) => (
+                <li key={p.id} className="py-1.5">
+                  <span className="text-xs text-muted-foreground">
+                    {formatManila(p.createdAt, "MMM d, h:mm a")} · {askers.get(p.userId) ?? "—"}
+                  </span>
+                  <span className="block break-words">{p.prompt}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">No questions yet.</p>
+          )}
         </CardContent>
       </Card>
       <Card>

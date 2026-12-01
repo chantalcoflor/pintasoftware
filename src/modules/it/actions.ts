@@ -233,8 +233,8 @@ export async function saveItSettingAction(key: string, value: string): Promise<A
   const { user } = await requirePermission("it.settings");
   return wrap(
     async () => {
-      const k = z.enum(["audit.retentionYears", "website.catalogWrite", "messaging.retentionDays"]).parse(key);
-      const v = k === "website.catalogWrite" ? value === "true" : z.coerce.number().int().min(0).max(50 * 365).parse(value);
+      const k = z.enum(["audit.retentionYears", "website.catalogWrite", "messaging.retentionDays", "assistant.enabled", "assistant.useClaude"]).parse(key);
+      const v = k === "website.catalogWrite" || k.startsWith("assistant.") ? value === "true" : z.coerce.number().int().min(0).max(50 * 365).parse(value);
       const before = (await db.setting.findUnique({ where: { key: k } }))?.value;
       await db.setting.upsert({ where: { key: k }, create: { key: k, value: v }, update: { value: v } });
       await audit({ actorId: user.id, action: "UPDATE", entity: "Setting", entityId: k, before, after: v });

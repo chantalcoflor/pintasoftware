@@ -22,6 +22,8 @@ import {
   typingAction,
   type ActionResult,
 } from "../actions";
+import { suggestReplyAction } from "@/modules/assistant/actions";
+
 import { fillCanned } from "../canned";
 
 export const fieldCls =
@@ -76,6 +78,8 @@ export interface ComposerProps {
   canned: Array<{ id: string; title: string; body: string; channel: string | null }>;
   templates: Array<{ name: string; language: string }>;
   tdsLinks: Array<{ label: string; url: string }>;
+  /** Stage 13: the Pinta assistant can draft a reply (the agent reviews it) */
+  assistant?: boolean;
 }
 
 export function Composer(p: ComposerProps) {
@@ -91,9 +95,22 @@ export function Composer(p: ComposerProps) {
       void typingAction(p.conversationId);
     }
   };
+  const [draftNote, setDraftNote] = useState<string | null>(null);
+  const [drafting, startDraft] = useTransition();
+  const suggest = () =>
+    startDraft(async () => {
+      const r = await suggestReplyAction(p.conversationId);
+      if (!r.ok) return void toast.error(r.error ?? "Couldn't draft a reply.");
+      setBody(r.answer ?? "");
+      setNote(false);
+      setDraftNote(r.source === "claude" ? "Draft written by Claude from this conversation and the product catalog. Read and edit it before sending." : "Draft from Pinta (canned replies and the catalog). Read and edit it before sending.");
+    });
   const send = (close: boolean) => {
     const t = p.templates.find((x) => `${x.name}|${x.language}` === template);
-    run(() => replyAction(p.conversationId, { body, internalNote: note, close, template: needTemplate && t ? { name: t.name, language: t.language, params: [p.vars.firstName ?? ""] } : null }), () => setBody(""));
+    run(() => replyAction(p.conversationId, { body, internalNote: note, close, template: needTemplate && t ? { name: t.name, language: t.language, params: [p.vars.firstName ?? ""] } : null }), () => {
+      setBody("");
+      setDraftNote(null);
+    });
   };
   return (
     <div className={cn("space-y-2 rounded-xl border p-3", note && "border-warning/50 bg-warning/5")}>
@@ -134,7 +151,17 @@ export function Composer(p: ComposerProps) {
           if ((e.ctrlKey || e.metaKey) && e.key === "Enter") send(false);
         }}
       />
+      {draftNote ? (
+        <p role="status" className="text-xs font-medium text-warning">
+          {draftNote}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
+        {p.assistant && p.canReply ? (
+          <Button type="button" size="sm" variant="outline" disabled={drafting} onClick={suggest}>
+            {drafting ? "Drafting…" : "Suggest a reply"}
+          </Button>
+        ) : null}
         {p.canned.length ? (
           <select aria-label="Insert canned reply" className={`${fieldCls} w-44`} value="" onChange={(e) => {
             const c = p.canned.find((x) => x.id === e.target.value);

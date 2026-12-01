@@ -1,6 +1,7 @@
 import { NextResponse, after } from "next/server";
 
 import { company } from "@/config/company";
+import { rejectSignature, tooLarge } from "@/lib/webhook-guard";
 import { env, isViberConfigured } from "@/lib/env";
 import { db } from "@/lib/db";
 import { verifyViberSignature } from "@/modules/inbox/rules";
@@ -21,7 +22,9 @@ interface ViberEvent {
 export async function POST(req: Request) {
   if (!isViberConfigured()) return NextResponse.json({ error: "not configured" }, { status: 503 });
   const raw = await req.text();
-  if (!verifyViberSignature(raw, req.headers.get("x-viber-content-signature"), env().VIBER_BOT_TOKEN!)) return new NextResponse("bad signature", { status: 401 });
+  const big = tooLarge(raw);
+  if (big) return big;
+  if (!verifyViberSignature(raw, req.headers.get("x-viber-content-signature"), env().VIBER_BOT_TOKEN!)) return rejectSignature("viber");
   const ev = JSON.parse(raw) as ViberEvent;
   if (ev.event === "webhook") return NextResponse.json({ ok: true });
   if (ev.event === "conversation_started") {

@@ -157,6 +157,7 @@ export const SECRET_KEYS = [
   "SMTP_PASSWORD",
   "IMAP_USER",
   "IMAP_PASSWORD",
+  "ANTHROPIC_API_KEY",
 ] as const;
 export type SecretKey = (typeof SECRET_KEYS)[number];
 const PLAIN = new Set<SecretKey>(["WEBSITE_API_BASE", "WHATSAPP_PHONE_NUMBER_ID", "SMTP_USER", "IMAP_USER"]);

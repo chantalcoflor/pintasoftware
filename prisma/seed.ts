@@ -12,7 +12,10 @@ import { PERMISSIONS, ROLE_PERMISSIONS } from "../src/config/permissions";
 import { ROLES } from "../src/config/roles";
 import { PrismaClient } from "../src/generated/prisma/client";
 
+import { DEFAULT_RULES } from "../src/modules/automations/defaults";
+
 import { readEmployeeFile, seedCppmiEmployees } from "./seed/cppmi";
+import { DEMO_LOGIN_EMPLOYEE, seedDemoEmployees } from "./seed/demo";
 import { CHART_OF_ACCOUNTS, DEPARTMENTS, HOLIDAYS, LEAVE_TYPES } from "./seed/reference";
 import {
   NIGHT_DIFF_BPS,
@@ -273,16 +276,23 @@ async function seedAccounts() {
   }
 }
 
-async function seedEmployeesAndUsers(scheduleId: string) {
-  if ((await db.employee.count()) === 0) {
+/** PINTA_DEMO=1: fictional people for training (scripts/seed-demo.ts), never CPPMI's real file. */
+const DEMO = process.env.PINTA_DEMO === "1";
+
+async function seedEmployeesAndUsers(scheduleId: string, depts: Map<string, string>) {
+  if (DEMO) {
+    const n = await seedDemoEmployees(db, scheduleId, depts, Number(new Date().toISOString().slice(0, 4)));
+    console.info(`Demo: ${n} fictional employees.`);
+  } else if ((await db.employee.count()) === 0) {
     const r = await seedCppmiEmployees(db, scheduleId);
     console.info(`Loaded ${r.total} CPPMI employees (${r.onHold} on hold for [CONFIRM]).`);
   } else {
     console.info("Employees already loaded; skipping (reset the database to reload).");
   }
   for (const u of SEED_USERS) {
-    const employee = u.employeeNo
-      ? await db.employee.findUnique({ where: { employeeNo: u.employeeNo } })
+    const employeeNo = u.employeeNo && DEMO ? (DEMO_LOGIN_EMPLOYEE[u.employeeNo] ?? null) : u.employeeNo;
+    const employee = employeeNo
+      ? await db.employee.findUnique({ where: { employeeNo } })
       : null;
     if (u.employeeNo && !employee)
       throw new Error(
@@ -387,8 +397,10 @@ async function seedPayComponents() {
 }
 
 async function main() {
-  // Refuse to run without CPPMI's real employee file; never invent people.
-  readEmployeeFile();
+  // Refuse to run without CPPMI's real employee file (demo mode uses fictional people instead).
+  if (DEMO) {
+    if (!/demo/i.test(new URL(process.env.DATABASE_URL!).pathname)) throw new Error("Demo data goes only into a database whose name contains 'demo'.");
+  } else readEmployeeFile();
   console.info("Seeding Pinta…");
   await seedAuth();
   const org = await seedOrg();
@@ -403,7 +415,11 @@ async function main() {
   await seedLeaveTypes();
   await seedAccounts();
   await seedSettings();
-  await seedEmployeesAndUsers(org.scheduleId);
+  await seedEmployeesAndUsers(org.scheduleId, org.depts);
+  // Stage 13 default automations (created once; edits in Pinta are kept)
+  for (const r of DEFAULT_RULES) {
+    await db.automationRule.upsert({ where: { key: r.key }, create: { key: r.key, name: r.name, event: r.event, delayMinutes: r.delayMinutes, conditions: r.conditions as never, actions: r.actions as never }, update: {} });
+  }
   console.info("\nDevelopment logins (each must set a new password at first sign-in):");
   console.table(
     SEED_USERS.map((u) => ({

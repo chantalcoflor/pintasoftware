@@ -20,6 +20,7 @@ const SECRET_KEYS = [
   "SMTP_PASSWORD",
   "IMAP_USER",
   "IMAP_PASSWORD",
+  "ANTHROPIC_API_KEY",
 ];
 
 /** Same format as src/lib/crypto.ts: version(1) | iv(12) | tag(16) | ciphertext. */
@@ -67,6 +68,9 @@ export function redact(s: string) {
     .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email]")
     .replace(/(\+?63|0)9\d{9}/g, "[phone]")
     .replace(/\b\d{2}-\d{7}-\d\b/g, "[id]")
+    .replace(/\b\d{3}-\d{3}-\d{3}(-\d{3,5})?\b/g, "[id]")
+    .replace(/\b\d{10,16}\b/g, "[number]")
+    .replace(/\b(Bearer\s+)?[A-Za-z0-9_-]{32,}\b/g, "[token]")
     .slice(0, 4000);
 }
 

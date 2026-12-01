@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server";
 
+import { rejectSignature, tooLarge } from "@/lib/webhook-guard";
 import { env, isWhatsAppConfigured } from "@/lib/env";
 import { db } from "@/lib/db";
 import { verifyMetaSignature } from "@/modules/inbox/rules";
@@ -27,7 +28,9 @@ interface WaChange {
 export async function POST(req: Request) {
   if (!isWhatsAppConfigured()) return NextResponse.json({ error: "not configured" }, { status: 503 });
   const raw = await req.text();
-  if (!verifyMetaSignature(raw, req.headers.get("x-hub-signature-256"), env().META_APP_SECRET!)) return new NextResponse("bad signature", { status: 401 });
+  const big = tooLarge(raw);
+  if (big) return big;
+  if (!verifyMetaSignature(raw, req.headers.get("x-hub-signature-256"), env().META_APP_SECRET!)) return rejectSignature("whatsapp");
   const body = JSON.parse(raw) as { entry?: Array<{ id: string; changes?: WaChange[] }> };
   after(async () => {
     for (const entry of body.entry ?? []) {

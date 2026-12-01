@@ -49,6 +49,10 @@ const EXPECTED: Record<PermissionKey, RoleKey[]> = {
   "it.settings": ["IT_ADMIN"],
   "audit.view": ["ADMIN", "IT_ADMIN"],
   "reports.view": ["ADMIN", "ENGINEERING"],
+  "automations.manage": ["ADMIN", "ENGINEERING"],
+  "recruitment.manage": ["ADMIN"],
+  "safety.view": ["ADMIN", "ENGINEERING"],
+  "assistant.use": ["ADMIN", "ENGINEERING", "IT_ADMIN"],
 };
 
 describe("role × permission matrix", () => {

@@ -39,6 +39,8 @@ export const NAV: NavGroup[] = [
       { title: "Expenses", href: "/me/expenses", icon: "Wallet", permission: "me.expenses" },
       { title: "My jobs", href: "/me/jobs", icon: "HardHat", permission: "me.jobs" },
       { title: "Requests", href: "/me/requests", icon: "FileText" },
+      { title: "Report a safety issue", href: "/me/incidents", icon: "ShieldCheck" },
+      { title: "My review", href: "/me/review", icon: "Target" },
       { title: "My profile", href: "/me/profile", icon: "UserRound" },
     ],
   },
@@ -48,6 +50,11 @@ export const NAV: NavGroup[] = [
     items: [
       { title: "Employees", href: "/admin/hr/employees", icon: "Users", permission: "hr.view" },
       { title: "Employee requests", href: "/admin/hr/requests", icon: "ClipboardCheck", permission: "hr.manage" },
+      { title: "Recruitment", href: "/admin/hr/recruitment", icon: "UserRound", permission: "recruitment.manage" },
+      { title: "Performance", href: "/admin/hr/performance", icon: "Target", permission: "hr.manage" },
+      { title: "Training", href: "/admin/hr/training", icon: "ShieldCheck", permission: "safety.view" },
+      { title: "Safety reports", href: "/admin/hr/safety", icon: "Megaphone", permission: "safety.view" },
+      { title: "Assets and PPE", href: "/admin/hr/assets", icon: "Boxes", permission: "hr.manage" },
       { title: "Leave", href: "/admin/leave", icon: "Plane", permission: "leave.approve" },
       {
         title: "Attendance",
@@ -159,6 +166,7 @@ export const NAV: NavGroup[] = [
     primaryFor: ["ADMIN", "ENGINEERING"],
     items: [
       { title: "Reports", href: "/reports", icon: "ChartColumn", permission: "reports.view" },
+      { title: "Automations", href: "/automations", icon: "Activity", permission: "automations.manage" },
     ],
   },
 ];

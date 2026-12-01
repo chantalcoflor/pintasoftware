@@ -105,6 +105,7 @@ export async function upsertWebsiteLead(l: WebsiteLead, opts: { fromWebhook: boo
     leadId: lead.id,
     leadType: l.type,
   });
+  await (await import("@/modules/automations/engine")).fireAndForget("lead.created", lead.id);
   // A site inspection request also creates a tentative inspection on the calendar
   if (l.type === "SITE_INSPECTION") {
     const y = toManilaYmd().slice(0, 4);

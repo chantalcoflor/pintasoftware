@@ -48,6 +48,9 @@ export const serverEnvSchema = z.object({
 
   CRON_SECRET: optional,
 
+  /** Optional: lets the Pinta assistant phrase answers with Claude (Stage 13). Never receives payroll or 201 data. */
+  ANTHROPIC_API_KEY: optional,
+
   /** Web push (Stage 12). Generate with: npx web-push generate-vapid-keys */
   VAPID_PUBLIC_KEY: optional,
   VAPID_PRIVATE_KEY: optional,

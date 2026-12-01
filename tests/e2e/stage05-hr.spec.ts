@@ -1,5 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { config } from "dotenv";
+import pg from "pg";
+
 import { E2E_ACCOUNTS } from "./accounts";
 import { expectPath, signIn } from "./helpers";
 
@@ -8,6 +11,17 @@ test.describe.configure({ mode: "serial" });
 
 const STAMP = Date.now().toString().slice(-6);
 const NEW_LAST = `E2Etest${STAMP}`;
+
+async function sql(text: string, values: unknown[] = []) {
+  config({ path: [".env.local", ".env"], quiet: true });
+  const c = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await c.connect();
+  try {
+    return (await c.query(text, values)).rows;
+  } finally {
+    await c.end();
+  }
+}
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
 
 async function asAdmin(page: Page) {
@@ -96,6 +110,10 @@ test("add employee wizard → profile actions → separate → delete", async ({
   await expect(page).toHaveURL(/\/admin\/hr\/employees\/c/, { timeout: 60_000 });
   await expect(page.getByRole("heading", { level: 1 })).toContainText(NEW_LAST, { timeout: 30_000 });
   const profileUrl = page.url().split("?")[0]!;
+  // The new hire is ready for payroll (pay profile from the wizard's rate) and has leave balances
+  const [pp] = await sql(`SELECT p."payBasis", p."hourlyRateCentavos" FROM "PayProfile" p JOIN "Employee" e ON e.id = p."employeeId" WHERE e."lastName" = $1`, [NEW_LAST]);
+  expect(pp).toEqual({ payBasis: "HOURLY", hourlyRateCentavos: 8000 });
+  expect((await sql(`SELECT count(*)::int AS n FROM "LeaveBalance" b JOIN "Employee" e ON e.id = b."employeeId" WHERE e."lastName" = $1`, [NEW_LAST]))[0].n).toBeGreaterThan(0);
 
   // 201 upload + delete
   await page.getByLabel(/^File/).setInputFiles({ name: "contract.pdf", mimeType: "application/pdf", buffer: PDF });
@@ -169,6 +187,8 @@ test("add employee wizard → profile actions → separate → delete", async ({
   await page.getByRole("menuitem", { name: /Separate employee/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Separate" }).click();
   await expect(page.getByText(/Resigned/).first()).toBeVisible();
+  // Separated today: the login is off at once
+  await expect.poll(async () => (await sql(`SELECT u."isActive" FROM "User" u JOIN "Employee" e ON e.id = u."employeeId" WHERE e."lastName" = $1`, [NEW_LAST]))[0]?.isActive).toBe(false);
 
   // Hard delete (no payroll history) after typing the number
   const no = (await page.locator("p span.font-mono").first().innerText()).trim();

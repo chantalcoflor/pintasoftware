@@ -10,7 +10,10 @@ import { db } from "@/lib/db";
 import { formatManila, toManilaYmd } from "@/lib/dates";
 import { formatPHP } from "@/lib/money";
 import { CompleteJob, CrewPicker, JobCostForm, JobStatusButtons } from "@/modules/ops/components/engineering-client";
+import { PortalLink } from "@/modules/ops/components/portal-client";
 import { DailyReportForm } from "@/modules/ops/components/stock-client";
+import { JobCertifications } from "@/modules/people/components/people-client";
+import { certLabel } from "@/modules/people/kpi";
 import { jobCostSummary } from "@/modules/ops/service";
 
 export const metadata: Metadata = { title: "Job order" };
@@ -127,6 +130,29 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           </Card>
         </div>
         <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Customer link</CardTitle>
+              <CardDescription>
+                The customer sees the schedule, progress and photos and signs off, without logging in.
+                {j.clientSignedOffAt ? ` Signed off by ${j.clientSignedOffName} on ${formatManila(j.clientSignedOffAt, "MMM d, yyyy")}.` : ""}
+              </CardDescription>
+            </CardHeader>
+            {can(user, "ops.manage") ? (
+              <CardContent>
+                <PortalLink jobId={j.id} active={Boolean(j.portalTokenHash)} />
+              </CardContent>
+            ) : null}
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Required certificates</CardTitle>
+              <CardDescription>Crew without them (or with expired ones) can&apos;t be assigned.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {manage ? <JobCertifications jobId={j.id} current={j.requiredCertifications} /> : <p className="text-sm">{j.requiredCertifications.map(certLabel).join(", ") || "None"}</p>}
+            </CardContent>
+          </Card>
           <Card>
             <CardHeader>
               <CardTitle>Crew</CardTitle>

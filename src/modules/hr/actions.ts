@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { audit } from "@/lib/audit";
-import { issuePasswordReset } from "@/lib/auth/actions";
+import { issuePasswordReset } from "@/lib/auth/password-reset";
 import { hashPassword } from "@/lib/auth/password";
 import { requirePermission } from "@/lib/auth/permissions";
 import { encryptOptional, randomToken } from "@/lib/crypto";
@@ -17,6 +17,8 @@ import { notify } from "@/lib/notify";
 import { saveUpload, UploadError } from "@/lib/uploads";
 
 import { generateHrDocument } from "./documents";
+import { payProfileFields } from "./pay-profile";
+import { afterSeparation, revokeAccessTraces } from "./separation";
 import {
   CLEARANCE_TEMPLATE,
   defaultProbationEnd,
@@ -187,6 +189,8 @@ export async function createEmployeeAction(
       },
     });
     // Leave balances that need neither regular status nor service months
+    // Payroll reads a pay profile: a new hire is in the next run without extra setup
+    await tx.payProfile.create({ data: { employeeId: emp.id, ...payProfileFields(c.payBasis, rate) } });
     const leaveTypes = await tx.leaveType.findMany({
       where: {
         isActive: true,
@@ -390,9 +394,12 @@ export async function changeEmploymentAction(input: z.input<typeof changeSchema>
     }
   }
   if (!entries.length) return fail("Nothing changed.");
+  const pay = v.payBasis && v.rate && data.payBasis ? payProfileFields(v.payBasis, v.rate) : null;
   await db.$transaction([
     db.employee.update({ where: { id: emp.id }, data }),
     db.employmentHistory.createMany({ data: entries }),
+    // Keep payroll's pay profile in step with the new rate (payment method and cut-off stay as set)
+    ...(pay ? [db.payProfile.upsert({ where: { employeeId: emp.id }, create: { employeeId: emp.id, ...pay }, update: pay })] : []),
   ]);
   await audit({
     actorId: user.id,
@@ -615,6 +622,13 @@ export async function separateAction(input: z.input<typeof separationSchema>): P
         dueDate: d(v.lastWorkingDay),
       })),
     });
+    // Stage 13: one task per asset or PPE item still issued to them
+    const issued = await tx.assetAssignment.findMany({ where: { employeeId: emp.id, returnedOn: null }, include: { asset: true } });
+    if (issued.length) {
+      await tx.offboardingTask.createMany({
+        data: issued.map((a, i) => ({ employeeId: emp.id, title: `Return ${a.asset.name} (${a.asset.tag})`, sortOrder: CLEARANCE_TEMPLATE.length + i, dueDate: d(v.lastWorkingDay) })),
+      });
+    }
     await tx.employmentHistory.create({
       data: {
         employeeId: emp.id,
@@ -643,10 +657,12 @@ export async function separateAction(input: z.input<typeof separationSchema>): P
       tx,
     );
   });
+  const followUp = await afterSeparation(emp.id, v.lastWorkingDay, user.id);
+  if (emp.user && v.lastWorkingDay <= toManilaYmd()) await revokeAccessTraces(emp.user.id);
   revalidateEmployee(emp.id);
   return {
     ok: true,
-    message: "Separation recorded. Clearance checklist created; final pay is computed in payroll.",
+    message: `Separation recorded. Clearance checklist created; their last cut-off is paid in payroll.${followUp.length ? ` Also: ${followUp.join("; ")}.` : ""}`,
   };
 }
 
@@ -773,7 +789,7 @@ export async function resetLoginAction(employeeId: string): Promise<Result> {
     where: { id: u.id },
     data: { mustChangePassword: true, failedLoginCount: 0, lockedUntil: null },
   });
-  await issuePasswordReset(u.id, u.email, user.id);
+  await issuePasswordReset(u.id, user.id);
   return { ok: true, message: `A reset link was emailed to ${u.email}.` };
 }
 

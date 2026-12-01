@@ -59,8 +59,12 @@ export const PERMISSIONS = {
   "it.integrations": { module: "it", label: "Manage integrations and API keys" },
   "it.settings": { module: "it", label: "System settings, health and backups" },
   "audit.view": { module: "it", label: "View the audit log" },
-  // Reports
+  // Reports and Stage 13 extras
   "reports.view": { module: "reports", label: "View cross-module reports" },
+  "automations.manage": { module: "automations", label: "Create and edit automation rules" },
+  "recruitment.manage": { module: "hr", label: "Manage job openings and applicants" },
+  "safety.view": { module: "hr", label: "View training certificates and incident reports" },
+  "assistant.use": { module: "assistant", label: "Ask the Pinta assistant (answers only from data you can see)" },
 } as const;
 
 export type PermissionKey = keyof typeof PERMISSIONS;
@@ -100,6 +104,10 @@ export const ROLE_PERMISSIONS: Record<RoleKey, PermissionKey[]> = {
     "crm.approveDiscount",
     "audit.view",
     "reports.view",
+    "automations.manage",
+    "recruitment.manage",
+    "safety.view",
+    "assistant.use",
   ],
   ENGINEERING: [
     ...SELF,
@@ -119,6 +127,9 @@ export const ROLE_PERMISSIONS: Record<RoleKey, PermissionKey[]> = {
     "inventory.view",
     "inventory.manage",
     "reports.view",
+    "automations.manage",
+    "safety.view",
+    "assistant.use",
   ],
   IT_ADMIN: [
     ...SELF,
@@ -130,6 +141,7 @@ export const ROLE_PERMISSIONS: Record<RoleKey, PermissionKey[]> = {
     "it.integrations",
     "it.settings",
     "audit.view",
+    "assistant.use",
   ],
   APPLICATOR: [...SELF, "me.jobs", "me.materials"],
 };

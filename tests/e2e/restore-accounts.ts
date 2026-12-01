@@ -80,6 +80,23 @@ async function restore() {
       await db.remittance.deleteMany({ where: created });
       await db.ledgerAccount.deleteMany({ where: { ...created, name: { startsWith: "E2E" } } });
       await db.customer.deleteMany({ where: { ...created, name: { startsWith: "E2E" } } });
+      // Stage 13 test data
+      await db.automationRun.deleteMany({ where: created });
+      await db.automationRule.deleteMany({ where: { ...created, key: null } });
+      await db.applicant.deleteMany({ where: created });
+      await db.jobOpening.deleteMany({ where: created });
+      await db.performanceReview.deleteMany({ where: created });
+      await db.trainingRecord.deleteMany({ where: created });
+      await db.incidentReport.deleteMany({ where: created });
+      await db.assetAssignment.deleteMany({ where: created });
+      await db.asset.deleteMany({ where: created });
+      await db.assistantPrompt.deleteMany({ where: created });
+      await db.activity.deleteMany({ where: { ...created, type: { in: ["TASK", "EMAIL"] } } });
+      await db.calendarEvent.deleteMany({ where: { ...created, sourceType: { in: ["Applicant", "Automation"] } } });
+      await db.quotation.deleteMany({ where: { ...created, number: { startsWith: "QTN-E2E-" } } });
+      await db.notification.deleteMany({ where: { ...created, kind: { in: ["automation", "hr.review", "hr.applicant", "safety.incident", "job.assigned"] } } });
+      await db.setting.deleteMany({ where: { key: { in: ["assistant.enabled", "assistant.useClaude", "reports.weekly"] }, updatedAt: { gte: since } } });
+      await db.rateLimitBucket.deleteMany({ where: { key: { startsWith: "apply:" } } });
       // Employee app test data (Stage 12)
       const coes = await db.selfServiceRequest.findMany({ where: { ...created, kind: "COE", resultId: { not: null } }, select: { resultId: true } });
       const coeUploads = coes.map((c) => c.resultId!);
@@ -94,6 +111,7 @@ async function restore() {
       await db.dataSubjectRequest.deleteMany({ where: created });
       await db.customer.deleteMany({ where: { id: { startsWith: "e2epriv" } } });
       await db.user.deleteMany({ where: { ...created, email: { startsWith: "e2e-it-" } } });
+      await db.lead.deleteMany({ where: { ...created, reference: { startsWith: "INS-LIVE-" } } });
       await db.role.deleteMany({ where: { ...created, isBuiltIn: false, key: { startsWith: "E2E_" } } });
       await db.setting.deleteMany({ where: { key: { startsWith: "secret." }, updatedAt: { gte: since } } });
       await db.setting.updateMany({ where: { key: "audit.retentionYears", updatedAt: { gte: since } }, data: { value: "5" } });

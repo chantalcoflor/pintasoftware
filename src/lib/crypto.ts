@@ -75,3 +75,11 @@ export function safeEqual(a: string, b: string): boolean {
   const y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
 }
+
+/** Key rotation: decrypt with the old key, encrypt with the new one, and prove the round trip. */
+export function reencryptField(stored: Uint8Array, oldBase64Key: string, newBase64Key: string): Uint8Array<ArrayBuffer> {
+  const plain = decryptField(stored, oldBase64Key);
+  const out = encryptField(plain, newBase64Key);
+  if (decryptField(out, newBase64Key) !== plain) throw new Error("Re-encryption check failed");
+  return out;
+}

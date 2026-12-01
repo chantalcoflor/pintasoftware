@@ -169,6 +169,7 @@ async function Thread({ t, sp, reply, agents }: { t: NonNullable<Awaited<ReturnT
     db.product.findMany({ where: { isActive: true, code: { not: null } }, orderBy: { name: "asc" }, take: 60, select: { code: true, name: true } }),
   ]);
   const site = company.contact.website.replace(/\/+$/, "");
+  const assistantOn = (await db.setting.findUnique({ where: { key: "assistant.enabled" } }))?.value === true;
   const first = (c.customer?.name ?? "").split(/[ ,]/).find(Boolean) ?? "";
   return (
     <div className="space-y-3">
@@ -247,6 +248,7 @@ async function Thread({ t, sp, reply, agents }: { t: NonNullable<Awaited<ReturnT
           canned={canned.map((x) => ({ id: x.id, title: x.title, body: x.body, channel: x.channel }))}
           templates={templates.map((x) => ({ name: x.name, language: x.language }))}
           tdsLinks={products.map((p) => ({ label: `${p.code} ${p.name} TDS`, url: `${site}/docs/tds/${p.code}.pdf` }))}
+          assistant={assistantOn}
         />
       ) : null}
     </div>

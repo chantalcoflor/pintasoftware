@@ -11,6 +11,7 @@ export interface MailInput {
   text: string;
   html?: string;
   headers?: Record<string, string>;
+  attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>;
 }
 
 /**
@@ -39,6 +40,7 @@ export async function sendMail(input: MailInput): Promise<{ delivered: boolean }
     text: `${input.text}\n\n— Pinta · ${company.legalName}`,
     html: input.html,
     headers: input.headers,
+    attachments: input.attachments,
   });
   return { delivered: true };
 }

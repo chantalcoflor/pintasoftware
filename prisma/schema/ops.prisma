@@ -78,6 +78,11 @@ model JobOrder {
   portalTokenHash  String?   @unique
   completedAt      DateTime?
   clientSignOffUploadId String?
+  /// Certificates every assigned crew member must hold (Stage 13), e.g. WORKING_AT_HEIGHTS
+  requiredCertifications String[] @default([])
+  /// Customer sign-off from the portal link (Stage 13)
+  clientSignedOffAt   DateTime?
+  clientSignedOffName String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 

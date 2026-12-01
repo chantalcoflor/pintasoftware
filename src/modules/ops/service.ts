@@ -1,5 +1,7 @@
 import "server-only";
 
+import { certLabel, missingCertifications } from "@/modules/people/kpi";
+
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { addDays, eachDay, toManilaYmd, type Ymd } from "@/lib/dates";
@@ -184,6 +186,7 @@ export async function markQuotationSent(quotationId: string, actorId: string) {
     await db.message.create({ data: { conversationId: conv.id, direction: "OUT", channel: conv.channel, isInternalNote: true, body: `Quotation ${q.number} ready to send to the customer.`, attachments: [{ name: `Quotation ${q.number}.pdf`, uploadId, mimeType: "application/pdf" }], sentById: actorId } });
   }
   await audit({ actorId, action: "UPDATE", entity: "Quotation", entityId: q.id, before: { status: "DRAFT" }, after: { status: "SENT" } });
+  await (await import("@/modules/automations/engine")).fireAndForget("quotation.sent", q.id);
   return { uploadId, conversationId: conv?.id ?? null };
 }
 
@@ -288,6 +291,16 @@ export async function checkCrew(jobId: string, employeeIds: string[]) {
 }
 
 export async function setCrew(jobId: string, crew: Array<{ employeeId: string; role: "LEAD" | "APPLICATOR" | "HELPER" }>, actorId: string) {
+  // Stage 13: everyone on the crew must hold the job's required certificates (valid on the start day)
+  const job = await db.jobOrder.findUniqueOrThrow({ where: { id: jobId }, select: { requiredCertifications: true, startDate: true } });
+  if (job.requiredCertifications.length && crew.length) {
+    const onDay = job.startDate ?? new Date(`${toManilaYmd()}T00:00:00Z`);
+    const people = await db.employee.findMany({ where: { id: { in: crew.map((c) => c.employeeId) } }, select: { firstName: true, lastName: true, trainingRecords: { select: { certification: true, expiresOn: true } } } });
+    const lacking = people
+      .map((p) => ({ name: `${p.firstName} ${p.lastName}`, missing: missingCertifications(job.requiredCertifications, p.trainingRecords, onDay) }))
+      .filter((p) => p.missing.length);
+    if (lacking.length) throw new OpsError(`Can't assign: ${lacking.map((p) => `${p.name} lacks ${p.missing.map(certLabel).join(", ")}`).join("; ")}.`);
+  }
   const warnings = await checkCrew(jobId, crew.map((c) => c.employeeId));
   await db.$transaction(async (tx) => {
     await tx.jobAssignment.deleteMany({ where: { jobOrderId: jobId, employeeId: { notIn: crew.map((c) => c.employeeId) } } });
@@ -297,7 +310,7 @@ export async function setCrew(jobId: string, crew: Array<{ employeeId: string; r
   await syncJobEvent(jobId, actorId);
   const users = await db.user.findMany({ where: { employeeId: { in: crew.map((c) => c.employeeId) } }, select: { id: true } });
   const j = await db.jobOrder.findUniqueOrThrow({ where: { id: jobId } });
-  await notify(users.map((u) => u.id), { title: `You're on ${j.number}`, body: `${j.title} · ${j.siteAddress}`, href: `/me/jobs/${j.id}`, kind: "JOB" }).catch(() => 0);
+  await notify(users.map((u) => u.id), { title: `You're on ${j.number}`, body: `${j.title} · ${j.siteAddress}`, href: `/me/jobs/${j.id}`, kind: "job.assigned" }).catch(() => 0);
   return warnings;
 }
 
@@ -383,5 +396,6 @@ export async function completeJob(jobId: string, input: { warrantyYears: number;
     const net = Math.round((j.contractCentavos * 10_000) / (10_000 + vatRateBps));
     await createInvoice({ customerId: j.customerId, date: start, dueDate: addDays(start, 30), subtotal: net, vat: j.contractCentavos - net, memo: `${j.number}: ${j.title}`, jobOrderId: j.id }, actorId);
   }
+  await (await import("@/modules/automations/engine")).fireAndForget("job.completed", j.id);
 }
 

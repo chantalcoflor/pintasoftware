@@ -5,6 +5,7 @@ import { addDays, manilaStartOfDay, toManilaYmd } from "@/lib/dates";
 import { notify } from "@/lib/notify";
 
 import { isDeemedRegular, probationMilestones } from "./rules";
+import { revokeAccessTraces } from "./separation";
 
 const LOOKAHEAD_DAYS = 14;
 
@@ -103,6 +104,7 @@ export async function runHrDailyJob(today = toManilaYmd()) {
     for (const u of separated) {
       await db.user.update({ where: { id: u.id }, data: { isActive: false } });
       await db.session.deleteMany({ where: { userId: u.id } });
+      await revokeAccessTraces(u.id);
       await db.auditLog.create({
         data: {
           action: "UPDATE",

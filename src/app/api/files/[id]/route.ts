@@ -46,6 +46,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           return can(user, "accounting.view") || folder[1] === user.employeeId;
         case "remittances":
           return can(user, "accounting.view");
+        case "training":
+          return can(user, "safety.view") || can(user, "hr.manage") || folder[1] === user.employeeId;
+        case "incidents":
+          return can(user, "safety.view");
+        case "recruitment":
+          return can(user, "recruitment.manage");
         case "privacy":
           // privacy/<employeeId>/… holds pay and 201 records: HR and that employee only
           return folder[1] !== "customers" && (can(user, "hr.manage") || (user.employeeId !== null && folder[1] === user.employeeId));

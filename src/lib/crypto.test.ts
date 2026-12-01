@@ -37,3 +37,21 @@ describe("helpers", () => {
     expect(safeEqual("abc", "abd")).toBe(false);
   });
 });
+
+describe("key rotation", () => {
+  const oldKey = Buffer.alloc(32, 1).toString("base64");
+  const newKey = Buffer.alloc(32, 2).toString("base64");
+
+  it("re-encrypts under the new key and the old key no longer opens it", async () => {
+    const { decryptField, encryptField, reencryptField } = await import("./crypto");
+    const stored = encryptField("123-456-789-000", oldKey);
+    const rotated = reencryptField(stored, oldKey, newKey);
+    expect(decryptField(rotated, newKey)).toBe("123-456-789-000");
+    expect(() => decryptField(rotated, oldKey)).toThrow();
+  });
+
+  it("refuses data that the old key can't open", async () => {
+    const { encryptField, reencryptField } = await import("./crypto");
+    expect(() => reencryptField(encryptField("x", newKey), oldKey, newKey)).toThrow();
+  });
+});

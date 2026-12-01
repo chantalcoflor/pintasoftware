@@ -308,6 +308,8 @@ model DataSubjectRequest {
 
 model AutomationRule {
   id         String   @id @default(cuid())
+  /// Stable key for the seeded defaults ("quotation-follow-up", …); null for rules users add
+  key        String?  @unique
   name       String
   /// "lead.created", "quotation.sent", "leave.approved", "probation.day150", …
   event      String
@@ -322,7 +324,33 @@ model AutomationRule {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
+  runs AutomationRun[]
+
   @@index([event, isActive])
+}
+
+/// One firing of a rule for one record (Stage 13). Delayed runs wait until dueAt.
+model AutomationRun {
+  id          String    @id @default(cuid())
+  ruleId      String
+  event       String
+  subjectType String
+  subjectId   String
+  /// Same rule + key never fires twice (e.g. "warranty:<id>")
+  dedupeKey   String
+  payload     Json
+  dueAt       DateTime
+  /// PENDING | DONE | SKIPPED | FAILED
+  status      String    @default("PENDING")
+  result      String?
+  ranAt       DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  rule AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@unique([ruleId, dedupeKey])
+  @@index([status, dueAt])
 }
 
 model JobOpening {

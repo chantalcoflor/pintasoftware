@@ -5,13 +5,11 @@ import { z } from "zod";
 
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { randomToken, sha256 } from "@/lib/crypto";
-import { sendMail } from "@/lib/email";
-import { env } from "@/lib/env";
+import { sha256 } from "@/lib/crypto";
 import { rateLimit } from "@/lib/rate-limit";
 import { requestMeta } from "@/lib/request";
 
-import { LOCKOUT_MS, MAX_FAILED_LOGINS, RESET_TOKEN_TTL_MS } from "./constants";
+import { LOCKOUT_MS, MAX_FAILED_LOGINS } from "./constants";
 import { classifyIdentifier } from "./identifiers";
 import { burnPasswordCheck, checkPasswordPolicy, hashPassword, verifyPassword } from "./password";
 import {
@@ -21,6 +19,7 @@ import {
   markTwoFactorPassed,
   revokeAllSessions,
 } from "./session";
+import { issuePasswordReset } from "./password-reset";
 import { newTotpSecret, totpQrDataUrl, verifyTotp } from "./totp";
 
 export interface FormState {
@@ -192,33 +191,8 @@ export async function forgotPasswordAction(
   if (!(await rateLimit(`forgot:ip:${ip ?? "unknown"}`, 5, 15 * 60 * 1000))) return done;
   const user = await findUserByIdentifier(identifier);
   if (!user || !user.isActive) return done;
-  await issuePasswordReset(user.id, user.email, null);
+  await issuePasswordReset(user.id, null);
   return done;
-}
-
-/** Creates a single-use reset token (stored hashed) and e-mails the link. */
-export async function issuePasswordReset(userId: string, email: string, issuedById: string | null) {
-  const token = randomToken(32);
-  await db.passwordResetToken.create({
-    data: {
-      userId,
-      tokenHash: sha256(token),
-      expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
-      issuedById,
-    },
-  });
-  const link = `${env().APP_URL}/reset-password/${token}`;
-  await sendMail({
-    to: email,
-    subject: "Reset your Pinta password",
-    text: `Someone asked to reset your Pinta password.\n\nOpen this link within 30 minutes to choose a new one:\n${link}\n\nIf it wasn't you, ignore this email; your password stays the same.`,
-  });
-  await audit({
-    actorId: issuedById ?? userId,
-    action: "PASSWORD_RESET_REQUEST",
-    entity: "User",
-    entityId: userId,
-  });
 }
 
 export async function resetPasswordAction(
@@ -293,6 +267,8 @@ export async function verifyTwoFactorAction(
 export async function startTwoFactorSetup(): Promise<{ qr: string; secret: string }> {
   const session = await getSession();
   if (!session) redirect("/login");
+  // Security review: never replace a working second factor without the disable flow (password re-check)
+  if (session.user.twoFactorEnabled) throw new Error("Two-factor sign-in is already on. Turn it off first.");
   const { secret, encrypted } = newTotpSecret();
   await db.user.update({
     where: { id: session.user.id },

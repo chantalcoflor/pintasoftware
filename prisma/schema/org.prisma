@@ -24,6 +24,8 @@ model Position {
   salaryGrade  String?
   /// Rank-and-file (13th month, overtime) vs managerial
   isManagerial Boolean  @default(false)
+  /// KPIs reviewed for this position (Stage 13): [{ key, label, unit, target }]
+  kpis         Json?
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt

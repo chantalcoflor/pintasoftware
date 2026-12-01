@@ -15,6 +15,9 @@ import { UserMenu } from "@/components/shell/user-menu";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { requireUser } from "@/lib/auth/permissions";
+import { db } from "@/lib/db";
+import { AssistantPanel } from "@/modules/assistant/components/assistant-panel";
+import { intentsFor } from "@/modules/assistant/intents";
 import { cn } from "@/lib/utils";
 import { NotificationBell } from "@/modules/notifications/components/notification-bell";
 
@@ -23,6 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const groups = navFor(user.permissions, user.roleKey);
   const sidebarOpen = (await cookies()).get("sidebar_state")?.value !== "false";
   const isApplicator = user.roleKey === "APPLICATOR";
+  const assistant = user.permissions.has("assistant.use") && (await db.setting.findUnique({ where: { key: "assistant.enabled" } }))?.value === true;
 
   return (
     <SidebarProvider defaultOpen={sidebarOpen}>
@@ -36,6 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
           <div className="flex items-center gap-1 sm:gap-2">
             <QuickAdd items={quickAddFor(user.permissions)} />
+            {assistant ? <AssistantPanel examples={intentsFor(user).slice(0, 5).map((i) => i.example)} /> : null}
             <NotificationBell userId={user.id} />
             <ThemeToggle />
             <UserMenu name={user.name ?? user.username} role={user.roleLabel} email={user.email} />

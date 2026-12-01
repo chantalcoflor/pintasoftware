@@ -7,10 +7,10 @@ For IT. Covers backups, the quarterly test restore, secrets and what to watch on
 
 Pinta keeps two kinds of data:
 
-| What                         | Where                                      | How it is backed up                                     |
-| ---------------------------- | ------------------------------------------ | ------------------------------------------------------- |
-| Database (everything else)   | PostgreSQL (`DATABASE_URL`)                | Nightly `pg_dump`, or the host's point-in-time recovery |
-| Uploaded files (201, photos) | `STORAGE_DIR` (default `storage/uploads`)  | Nightly copy to object storage                          |
+| What                         | Where                                     | How it is backed up                                     |
+| ---------------------------- | ----------------------------------------- | ------------------------------------------------------- |
+| Database (everything else)   | PostgreSQL (`DATABASE_URL`)               | Nightly `pg_dump`, or the host's point-in-time recovery |
+| Uploaded files (201, photos) | `STORAGE_DIR` (default `storage/uploads`) | Nightly copy to object storage                          |
 
 ### Option A: the database host's point-in-time recovery (preferred)
 
